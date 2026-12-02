@@ -83,7 +83,7 @@ HackathonProject/
 
 1. **Clone the repo:**
 ```bash
-git clone http://115.25.62.37/[your-group]/finance-research-agent.git
+git clone git@github.com:MrPetete/finance-research-agent.git
 cd finance-research-agent
 ```
 
@@ -172,7 +172,7 @@ git push origin dev
 
 - [x] Planning complete
 - [x] Roles assigned
-- [ ] Project structure pushed to GitLab
+- [ ] Project structure pushed to GitHub
 - [ ] Week 1 tasks started
 
 **Last updated:** Dec 2, 2026  
