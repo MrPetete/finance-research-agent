@@ -1,0 +1,69 @@
+# Keep local - not for git
+*.html
+ROADMAP.md
+TEAM_GUIDE.md
+.planning/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+.venv
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Environment
+.env
+.env.local
+*.env
+
+# Data
+data/raw/*
+data/processed/*
+data/vectordb/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/vectordb/.gitkeep
+
+# Logs
+*.log
+logs/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+*.cover
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.bak
+temp/
+
+# API keys and secrets
+secrets.yaml
+credentials.json
+
+# Model checkpoints
+*.ckpt
+*.pth
+*.pkl
+
+# Large files
+*.pdf
+*.zip
+*.tar.gz
