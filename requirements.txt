@@ -1,0 +1,8 @@
+crewai>=0.76.0
+python-dotenv>=1.0.0
+pytest>=8.0.0
+streamlit>=1.40.0
+pymupdf>=1.24.0
+playwright>=1.48.0
+chromadb>=0.5.0
+certifi>=2024.0.0

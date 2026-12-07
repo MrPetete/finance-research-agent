@@ -67,3 +67,4 @@ credentials.json
 *.pdf
 *.zip
 *.tar.gz
+.superpowers/
