@@ -2,9 +2,9 @@
 
 AI agent system for the Hong Kong AI Agents Challenge 2027 - built to automate financial due diligence and catch contradictions across sources.
 
-**What it does:** You type a company name, the agent scrapes Hong Kong stock exchange data, pulls annual reports, checks news, compares everything, and flags where sources disagree. Then it generates a cited report with risk levels and next steps.
+**What we are building:** Enter a company name to get a cited report that flags conflicting figures and highlights risks. The Week 1 demo focuses on JD.com and SEC EDGAR.
 
-**Why it matters:** Banks waste hours manually cross-checking company data. We built this to do it in minutes and catch the stuff humans miss.
+**Why it matters:** Financial analysts need to check the source and reporting period of a figure before relying on it. The report aims to make those checks quicker.
 
 ---
 
@@ -20,12 +20,14 @@ AI agent system for the Hong Kong AI Agents Challenge 2027 - built to automate f
 
 ## How It Works
 
+The Week 0 skeleton runs all four stages as Python stubs. The diagram describes the planned pipeline.
+
 ```
-You type: "Tencent Holdings (0700.HK)"
+You type: "JD.com (JD)"
         ↓
 Research Agent gathers:
-  - HKEx announcements (last 6 months)
-  - Annual reports (PDF extraction)
+  - SEC EDGAR filings for supported companies
+  - Annual reports (planned PDF extraction)
   - News articles
         ↓
 Verification Agent compares:
@@ -51,7 +53,7 @@ Report Agent outputs:
 - **Framework:** CrewAI (we know it, it's fast)
 - **LLMs:** DeepSeek R1 Distill Llama 70B (extraction) + Claude Opus (reasoning)
 - **Frontend:** Streamlit
-- **Data:** HKEx scraping (Playwright), PDF extraction (PyMuPDF), vector search (ChromaDB)
+- **Data:** SEC EDGAR is the Week 1 source for JD.com. PDF extraction and vector search are planned.
 - **Deploy:** Docker + Render/Railway
 
 ---
@@ -59,21 +61,17 @@ Report Agent outputs:
 ## Project Structure
 
 ```
-HackathonProject/
+finance-research-agent/
 ├── src/
 │   ├── agents/          # 4 agents: Research, Verify, Risk, Report
-│   ├── tools/           # Scraping, PDF, search
+│   ├── tools/           # Standalone EDGAR collector and HTML extractor
 │   ├── orchestrator.py  # Main coordination
 │   └── config.py
 ├── app/
 │   └── streamlit_app.py # Web UI
-├── data/
-│   ├── raw/             # Downloaded docs
-│   ├── processed/       # Extracted data
-│   └── vectordb/        # ChromaDB
-├── tests/               # Unit tests + benchmark
-├── docs/                # Proposal, technical docs
-├── ROADMAP.md           # Week-by-week plan
+├── tests/               # Agent, orchestrator and UI tests
+├── docs/                # Proposal, mockup and Week 1 issue drafts
+├── reports/             # Weekly reports
 └── README.md            # You're here
 ```
 
@@ -83,27 +81,58 @@ HackathonProject/
 
 1. **Clone the repo:**
 ```bash
-git clone git@github.com:MrPetete/finance-research-agent.git
+git clone --branch dev https://github.com/MrPetete/finance-research-agent.git
 cd finance-research-agent
 ```
 
-2. **Install dependencies:**
+2. **Install dependencies with Python 3.12:**
 ```bash
 python -m venv venv
 source venv/bin/activate  # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-3. **Add API keys:**
-```bash
-cp .env.example .env
-# Edit .env and add your OpenRouter API key
+On Windows, run these commands in PowerShell:
+
+```powershell
+py -3.12 -m venv venv
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-4. **Run it:**
+3. **Create local configuration:**
 ```bash
-streamlit run app/streamlit_app.py
+cp .env.example .env
 ```
+
+On Windows, use `Copy-Item .env.example .env`. Keep any existing `.env` and add your OpenRouter API key when running live analysis. The skeleton tests run without a key.
+
+4. **Run the offline tests:**
+
+```bash
+python -m pytest -q -m "not integration"
+```
+
+On Windows:
+
+```powershell
+.\venv\Scripts\python.exe -m pytest -q -m "not integration"
+```
+
+To check EDGAR directly, set `SEC_UA` to your app name and contact email, then run `python -m pytest -q -m integration`. These tests require network access.
+
+5. **Run Streamlit from the repo root:**
+
+```bash
+python -m streamlit run app/streamlit_app.py
+```
+
+On Windows:
+
+```powershell
+.\venv\Scripts\python.exe -m streamlit run app/streamlit_app.py
+```
+
+**Analyze** runs the current stub pipeline and displays a placeholder report. **View JD.com sample** shows a historical EDGAR figure with its citation. Both work without an API key.
 
 ---
 
@@ -141,7 +170,7 @@ git push origin dev
 - Benchmark dataset + evaluation
 
 **Hans (Data Engineer)**
-- HKEx scraper
+  - SEC EDGAR collector
 - PDF extraction pipeline
 - Vector database (ChromaDB)
 - Cloud deployment
@@ -164,7 +193,7 @@ git push origin dev
 | Week 3 | Dec 29 | Demo video + proposal ready |
 | Week 4 | Jan 3 | Submit |
 
-**See [ROADMAP.md](ROADMAP.md) for detailed task breakdown.**
+See the [Week 0 team summary](reports/week-0-summary.md) and [Week 1 issue drafts](docs/week-1-issues.md) for the current work and handoff.
 
 ---
 
@@ -172,8 +201,6 @@ git push origin dev
 
 - [x] Planning complete
 - [x] Roles assigned
-- [ ] Project structure pushed to GitHub
-- [ ] Week 1 tasks started
-
-**Last updated:** Dec 2, 2026  
-**Days remaining:** 32
+- [x] Week 0 skeleton available on `dev`
+- [x] Week 1 Streamlit prototype started
+- [ ] Live EDGAR data connected to the report
