@@ -1,5 +1,6 @@
 """Unit tests for EDGAR collector (offline, no network calls)."""
 import pytest
+from src.tools import edgar_collector as ec
 from src.tools.edgar_collector import xbrl_annual_value, latest_annual_accn
 
 
@@ -98,65 +99,95 @@ def test_latest_annual_accn_missing_form():
         latest_annual_accn(subs, form="20-F")
 
 
-# Regression tests for Dada ownership extraction (W0 Phase 3 findings)
-# These test against synthetic HTML snippets that replicate the patterns found in live filings.
-
-def test_regression_old_pattern_matches_wrong_passage():
-    """Regression: old generic pattern matches 2022 consolidation (52%), not 2024 acquisition.
-    
-    This guards against reintroducing the Phase 3 failure where the first regex
-    hit the wrong passage in JD's 20-F.
-    """
-    # Synthetic snippet: 2022 Dada consolidation passage (appears earlier in doc)
-    html_snippet = """
-    <p>In November 2022, we increased our ownership and consolidated Dada as a subsidiary.
-    Following the transaction, we held approximately 52.0% of the issued and outstanding
-    shares of Dada Nexus Limited.</p>
-    """
-    
-    import re
-    old_pattern = re.compile(
-        r"held\s+(?:approximately\s+)?([0-9]+(?:\.[0-9]+)?)%[^.]{0,200}?(?:Dada|the\s+Company)", re.I
-    )
-    match = old_pattern.search(html_snippet)
-    assert match is not None
-    pct = float(match.group(1))
-    assert pct == 52.0, f"Old pattern should match 52.0 (wrong passage), got {pct}"
+TAG = "RevenueFromContractWithCustomerExcludingAssessedTax"
 
 
-def test_regression_acquisition_pattern_632():
-    """Regression: correct pattern extracts 63.2% from Sept 2024 Walmart acquisition."""
-    # Synthetic snippet: Sept 2024 Walmart → JD acquisition passage
-    html_snippet = """
-    <p>On September 16, 2024, we acquired all shares of Dada Nexus Limited held by
-    Walmart, following which our ownership in Dada increased to 63.2%. This transaction
-    represents a strategic consolidation of our logistics network.</p>
-    """
-    
-    import re
-    acquisition_pattern = re.compile(
-        r"ownership\s+in\s+Dada\s+increased\s+to\s+([0-9]+(?:\.[0-9]+)?)%", re.I
-    )
-    match = acquisition_pattern.search(html_snippet)
-    assert match is not None
-    pct = float(match.group(1))
-    assert pct == 63.2
+def _fake(monkeypatch):
+    """Latest 20-F (FY2025) differs from the filing that supplies the FY2024 value."""
+    subs = {"name": "JD.com, Inc.", "filings": {"recent": {
+        "form": ["20-F", "20-F"],
+        "filingDate": ["2026-04-16", "2025-04-17"],
+        "reportDate": ["2025-12-31", "2024-12-31"],
+        "accessionNumber": ["0001193125-26-157870", "0001193125-25-083473"],
+        "primaryDocument": ["new20f.htm", "old20f.htm"],
+    }}}
+    facts = {"facts": {"us-gaap": {TAG: {"label": "Revenue", "units": {"CNY": [
+        {"end": "2024-12-31", "fp": "FY", "form": "20-F", "val": 1158819000000,
+         "filed": "2025-04-17", "accn": "0001193125-25-083473"}]}}}}}
+    monkeypatch.setattr(ec, "get_submissions", lambda cik: subs)
+    monkeypatch.setattr(ec, "get_companyfacts", lambda cik: facts)
 
 
-def test_regression_later_ownership_634():
-    """Regression: later ownership figure (Dec 31 2024) is 63.4%, distinct from acquisition 63.2%."""
-    # Synthetic snippet: year-end ownership after further purchases
-    html_snippet = """
-    <p>As of December 31, 2024, following additional open market purchases,
-    we owned approximately 63.4% of the issued and outstanding shares of Dada Nexus Limited.</p>
-    """
-    
-    import re
-    later_pattern = re.compile(
-        r"owned\s+approximately\s+([0-9]+(?:\.[0-9]+)?)%\s+of\s+(?:the\s+)?issued\s+and\s+outstanding\s+shares\s+of\s+Dada",
-        re.I
-    )
-    match = later_pattern.search(html_snippet)
-    assert match is not None
-    pct = float(match.group(1))
-    assert pct == 63.4
+def test_build_result_traceability_uses_matched_filing(monkeypatch):
+    _fake(monkeypatch)
+    r = ec.build_result("JD.com, Inc.", 1549802, TAG, "CNY", "2024-12-31", content_class="synthetic")
+    assert set(r) == {"company", "sources", "raw_data"}
+    s, raw = r["sources"][0], r["raw_data"][0]
+    old = "0001193125-25-083473"
+    assert old in s["origin_id"] and s["origin_id"] == f"edgar:20f:{old}"
+    assert s["accession_number"] == old
+    assert s["filing_date"] == "2025-04-17"
+    assert s["reporting_period_end"] == "2024-12-31"
+    assert s["document_type"] == "20-F"
+    assert s["url"].endswith("/000119312525083473/old20f.htm")
+    assert "157870" not in str(s)  # latest filing must not leak in
+    assert s["currency"] == "CNY"
+    assert s["content_class"] == "synthetic"  # invented fixture, not SEC evidence
+    assert (raw["extraction_method"], raw["metric"], raw["value"], raw["unit"], raw["error"]) == (
+        "xbrl", "net_revenue", 1158819000000, "CNY", None)
+    assert raw["event_date"] is None and s["event_date"] is None
+
+
+def test_default_content_class_real_and_invalid_rejected(monkeypatch):
+    _fake(monkeypatch)
+    assert ec.build_result("JD.com, Inc.", 1549802, TAG, "CNY", "2024-12-31")["sources"][0]["content_class"] == "real"
+    with pytest.raises(ValueError, match="content_class"):
+        ec.build_result("JD.com, Inc.", 1549802, TAG, "CNY", "2024-12-31", content_class="fake")
+
+
+def test_filing_absent_from_recent_falls_back_to_accession_index(monkeypatch):
+    _fake(monkeypatch)
+    subs = ec.get_submissions(1)
+    subs["filings"]["recent"] = {k: [] for k in subs["filings"]["recent"]}  # matched filing no longer listed
+    monkeypatch.setattr(ec, "get_submissions", lambda cik: subs)
+    s = ec.build_result("JD.com, Inc.", 1549802, TAG, "CNY", "2024-12-31", content_class="synthetic")["sources"][0]
+    assert s["url"] == "https://www.sec.gov/Archives/edgar/data/1549802/000119312525083473/0001193125-25-083473-index.htm"
+    assert "browse-edgar" not in s["url"] and s["accession_number"] == "0001193125-25-083473"
+
+
+def test_build_result_failure_keeps_schema(monkeypatch):
+    _fake(monkeypatch)
+    r = ec.build_result("JD.com, Inc.", 1549802, TAG, "CNY", "2023-12-31", content_class="synthetic")
+    s, raw = r["sources"][0], r["raw_data"][0]
+    for k in ("source_id", "origin_id", "document_type", "filing_date",
+              "reporting_period_end", "currency", "content_class", "url"):
+        assert k in s
+    for k in ("source_id", "extraction_method", "metric", "value", "unit", "error"):
+        assert k in raw
+    assert raw["value"] is None and raw["error"].startswith("no_xbrl_value")
+
+
+def test_currency_only_for_monetary_units(monkeypatch):
+    _fake(monkeypatch)
+    r = ec.build_result("JD.com, Inc.", 1549802, TAG, "shares", "2023-12-31", metric="x", content_class="synthetic")
+    assert r["sources"][0]["currency"] is None
+
+
+def test_no_ua_needed_on_import_but_required_for_requests(monkeypatch):
+    monkeypatch.delenv("SEC_UA", raising=False)
+    with pytest.raises(EnvironmentError, match="SEC_UA"):
+        ec._get("https://data.sec.gov/never-called")  # fails before any network I/O
+
+
+@pytest.mark.parametrize("ua", ["", "FinanceResearchAgent contact@example.com", "YourApp your@email.com", "NoEmailHere"])
+def test_placeholder_ua_rejected(monkeypatch, ua):
+    from src.tools.sec_ua import sec_user_agent
+    monkeypatch.setenv("SEC_UA", ua)
+    with pytest.raises(EnvironmentError):
+        sec_user_agent()
+
+
+def test_real_ua_accepted(monkeypatch):
+    from src.tools.sec_ua import sec_user_agent
+    monkeypatch.setenv("SEC_UA", "HansResearch hans@hansresearch.org")
+    assert sec_user_agent() == "HansResearch hans@hansresearch.org"

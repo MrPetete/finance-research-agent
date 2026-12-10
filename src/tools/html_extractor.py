@@ -3,8 +3,10 @@ Test B: JD.com ownership % of Dada Nexus after Sept 2024 acquisition.
 Two separately authored filings — distinct but commercially related origins.
 Extracts a stated percentage from filing text; no hardcoded expected value.
 """
-import re, gzip, time, urllib.request, urllib.error, json, ssl, os
+import re, gzip, time, urllib.request, urllib.error, json, ssl
 from datetime import date
+
+from src.tools.sec_ua import sec_user_agent, check_content_class
 
 try:
     import certifi
@@ -17,7 +19,6 @@ assert _SSL_CTX is not None, (
     "Run: pip install certifi"
 )
 
-UA = os.environ.get("SEC_UA", "FinanceResearchAgent contact@example.com")
 RATE_DELAY = 0.15
 MAX_RETRIES = 3
 
@@ -64,7 +65,7 @@ PATTERNS = [
 def fetch_text(url):
     import html as html_mod
     req = urllib.request.Request(url, headers={
-        "User-Agent": UA,
+        "User-Agent": sec_user_agent(),  # checked per request, not at import
         "Accept-Encoding": "gzip, deflate",
     })
     for attempt in range(MAX_RETRIES):
@@ -95,52 +96,57 @@ def extract_ownership(text):
     raise ValueError("No ownership percentage found by any pattern")
 
 
+def extract_filing(sid, meta, text, content_class="real"):
+    """Pure: build (source, raw_item) for one filing's text. Failure keeps the same fields.
+    Invented fixture text must pass content_class="synthetic"."""
+    check_content_class(content_class)
+    raw_item = {
+        "source_id": sid,
+        "extraction_method": "html-regex",
+        "metric": "jd_ownership_pct_of_dada",
+        "value": None,
+        "unit": "percent",          # 63.2 means 63.2%, not 0.632
+        "event_date": meta["event_date"],
+        "error": None,
+        "excerpt": None,
+    }
+    try:
+        pct, pat_idx, pos = extract_ownership(text)
+        raw_item.update({
+            "value": pct,
+            "pattern_index": pat_idx,
+            "char_offset": pos,
+            "excerpt": text[max(0, pos - 80):pos + 220],
+        })
+    except ValueError:
+        raw_item["error"] = "no_match: no ownership percentage found by any pattern"
+    source = {
+        "source_id": sid,
+        "origin_id": f"edgar:{meta['form'].lower().replace('-', '')}:{meta['accn']}",
+        "publisher": meta["publisher"],
+        "document_type": meta["form"],
+        "accession_number": meta["accn"],
+        "filing_date": meta["filed"],
+        "reporting_period_end": meta["reporting_period_end"],
+        "event_date": meta["event_date"],
+        "currency": meta["currency"],   # None: percentage, not monetary
+        "url": meta["url"],
+        "content_class": content_class,
+        "acquisition_mode": "edgar-htm",
+        "use_basis": "SEC EDGAR public filing content, free to reuse (SEC webmaster FAQ).",
+        "retrieved_at": date.today().isoformat(),
+    }
+    return source, raw_item
+
+
 def main():
     result = {"company": "Dada Nexus ownership by JD.com", "sources": [], "raw_data": []}
     for sid, meta in FILINGS.items():
         time.sleep(RATE_DELAY)
-        text = fetch_text(meta["url"])
-        try:
-            pct, pat_idx, pos = extract_ownership(text)
-            raw_item = {
-                "source_id": sid,
-                "metric": "jd_ownership_pct_of_dada",
-                "value_pct": pct,
-                "pattern_index": pat_idx,
-                "char_offset": pos,
-                "excerpt": text[max(0, pos - 80):pos + 220],
-            }
-            err = None
-        except ValueError:
-            raw_item = {
-                "source_id": sid,
-                "metric": "jd_ownership_pct_of_dada",
-                "value_pct": None,
-                "error": "no_match",
-            }
-            err = "no_match"
-
-        result["sources"].append({
-            "source_id": sid,
-            "origin_id": f"edgar:{meta['form'].lower().replace('-', '')}:{meta['accn']}",
-            "publisher": meta["publisher"],
-            "document_type": meta["form"],
-            "accession_number": meta["accn"],
-            "filing_date": meta["filed"],
-            "reporting_period_end": meta["reporting_period_end"],
-            "event_date": meta["event_date"],
-            "currency": meta["currency"],
-            "url": meta["url"],
-            "content_class": "real",
-            "acquisition_mode": "edgar-htm",
-            "use_basis": "SEC EDGAR public filing content, free to reuse (SEC webmaster FAQ).",
-            "retrieved_at": date.today().isoformat(),
-        })
+        source, raw_item = extract_filing(sid, meta, fetch_text(meta["url"]))
+        result["sources"].append(source)
         result["raw_data"].append(raw_item)
-        if err:
-            print(f"[{sid}] {meta['title']}: NO MATCH (error recorded)")
-        else:
-            print(f"[{sid}] {meta['title']}: {pct}% (pattern {pat_idx}, offset {pos})")
+        print(f"[{sid}] {meta['title']}: {raw_item['value']}% {raw_item['error'] or ''}")
 
     print(json.dumps(result, indent=2, ensure_ascii=False))
     return result
