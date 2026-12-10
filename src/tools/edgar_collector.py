@@ -3,8 +3,10 @@ Minimal EDGAR collector for Finance Research Agent PoC.
 Returns company/sources/raw_data compatible with Pete's run_research() interface.
 No paid APIs, no scraping, no hardcoded expected values.
 """
-import json, gzip, time, urllib.request, urllib.error, ssl, os
+import json, gzip, time, re, urllib.request, urllib.error, ssl
 from datetime import date
+
+from src.tools.sec_ua import sec_user_agent, check_content_class
 
 try:
     import certifi
@@ -17,15 +19,13 @@ assert _SSL_CTX is not None, (
     "Run: pip install certifi"
 )
 
-# SEC requires a declared User-Agent: set SEC_UA=YourApp your@email.com in environment
-UA = os.environ.get("SEC_UA", "FinanceResearchAgent contact@example.com")
 RATE_DELAY = 0.15  # stay well under 10 req/s
 MAX_RETRIES = 3
 
 def _get(url):
     """GET with declared UA, retries and timeout. Returns bytes."""
     req = urllib.request.Request(url, headers={
-        "User-Agent": UA,
+        "User-Agent": sec_user_agent(),  # checked per request, not at import
         "Accept-Encoding": "gzip, deflate",
     })
     for attempt in range(MAX_RETRIES):
@@ -91,29 +91,53 @@ def xbrl_annual_value(companyfacts, tag, unit, fiscal_year_end):
     return max(matches, key=lambda e: e.get("filed", ""))
 
 
-def build_result(company_name, cik_int, tag, unit, fiscal_year_end):
+# stable logical names, independent of the XBRL tag
+TAG_METRICS = {"RevenueFromContractWithCustomerExcludingAssessedTax": "net_revenue"}
+
+
+def find_filing(submissions, accn):
+    """Return the submissions 'recent' row for accession accn, or None if not listed there."""
+    r = submissions["filings"]["recent"]
+    for i, a in enumerate(r["accessionNumber"]):
+        if a == accn:
+            return {"form": r["form"][i], "filed": r["filingDate"][i],
+                    "period": r["reportDate"][i], "doc": r["primaryDocument"][i]}
+    return None
+
+
+def build_result(company_name, cik_int, tag, unit, fiscal_year_end, metric=None, content_class="real"):
     """
     Full pipeline: fetch submissions + companyfacts, extract one XBRL value.
+    Every source field comes from the filing that supplied the value, not the latest filing.
+    On a missing value, raw_data keeps its fields with value=None and error set.
+    content_class: "real" for genuine SEC data (even if cached); callers feeding invented fixtures must pass "synthetic".
     Returns dict with keys: company, sources, raw_data.
     """
+    check_content_class(content_class)
+    metric = metric or TAG_METRICS.get(tag)
+    if not metric:
+        raise ValueError(f"No logical metric name for tag {tag}; pass metric=")
     subs = get_submissions(cik_int)
     facts = get_companyfacts(cik_int)
-
-    accn, filed, period = latest_annual_accn(subs)
-    entry = xbrl_annual_value(facts, tag, unit, fiscal_year_end)
+    label = facts.get("facts", {}).get("us-gaap", {}).get(tag, {}).get("label")
+    # currency only for monetary units (ISO 4217-style code); not shares/pure
+    currency = unit if re.fullmatch(r"[A-Z]{3}", unit) else None
+    browse = f"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={cik_int:010d}&type=20-F"
 
     source = {
         "source_id": "S01",
-        "origin_id": f"edgar:20f:{accn}",
+        "origin_id": None,
         "publisher": "U.S. Securities and Exchange Commission / EDGAR",
-        "document_type": "20-F",
-        "accession_number": entry["accn"],    # accn from the actual entry, not latest
-        "filing_date": entry["filed"],
-        "period_of_report": entry["end"],
+        "document_type": None,
+        "accession_number": None,
+        "filing_date": None,
+        "reporting_period_end": None,
+        "event_date": None,
+        "currency": currency,
         "entity_name": subs.get("name"),
         "cik": str(cik_int),
-        "url": f"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={cik_int:010d}&type=20-F",
-        "content_class": "real",
+        "url": browse,
+        "content_class": content_class,
         "acquisition_mode": "edgar-api",
         "use_basis": (
             "EDGAR public filing content is free to access and reuse per SEC webmaster FAQ "
@@ -122,27 +146,45 @@ def build_result(company_name, cik_int, tag, unit, fiscal_year_end):
         ),
         "retrieved_at": date.today().isoformat(),
     }
-
     raw = {
         "source_id": "S01",
+        "extraction_method": "xbrl",
+        "metric": metric,
         "xbrl_tag": tag,
+        "value": None,
         "unit": unit,
-        "fiscal_year_end": entry["end"],
-        "fiscal_year_start": entry.get("start"),
+        "event_date": None,
+        "error": None,
+        "label": label,
+    }
+    try:
+        entry = xbrl_annual_value(facts, tag, unit, fiscal_year_end)
+    except KeyError as e:
+        raw["error"] = f"no_xbrl_value: {e.args[0]}"
+        return {"company": company_name, "sources": [source], "raw_data": [raw]}
+
+    accn = entry["accn"]
+    filing = find_filing(subs, accn)
+    source.update({
+        "origin_id": f"edgar:{entry['form'].lower().replace('-', '')}:{accn}",
+        "document_type": entry["form"],
+        "accession_number": accn,
+        "filing_date": entry["filed"],
+        "reporting_period_end": entry["end"],
+    })
+    base = f"https://www.sec.gov/Archives/edgar/data/{cik_int}/{accn.replace('-', '')}"
+    # filings outside submissions 'recent' have no known primary doc: use that accession's index page
+    source["url"] = f"{base}/{filing['doc']}" if filing else f"{base}/{accn}-index.htm"
+    raw.update({
         "value": entry["val"],
         "value_millions": round(entry["val"] / 1_000_000),
+        "fiscal_year_end": entry["end"],
+        "fiscal_year_start": entry.get("start"),
         "form": entry["form"],
         "filed": entry["filed"],
-        "accession_number": entry["accn"],
-        # context: keep raw evidence for Pete's comparison step
-        "label": facts["facts"]["us-gaap"][tag].get("label"),
-    }
-
-    return {
-        "company": company_name,
-        "sources": [source],
-        "raw_data": [raw],
-    }
+        "accession_number": accn,
+    })
+    return {"company": company_name, "sources": [source], "raw_data": [raw]}
 
 
 if __name__ == "__main__":
