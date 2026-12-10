@@ -9,7 +9,7 @@ from src.agents.verification_agent import run_verification
 from src.config import settings
 
 
-def run_crew(company: str, ticker: str = None) -> str:
+def run_crew_state(company: str, ticker: str = None) -> dict:
     if not (settings.llm_api_key and settings.model_fast):
         raise RuntimeError("Set LLM_API_KEY and MODEL_FAST in .env (copy .env.example)")
     # tools share data through this dict, so the LLM never has to copy JSON
@@ -37,7 +37,7 @@ def run_crew(company: str, ticker: str = None) -> str:
     def write() -> str:
         """Write the final markdown report. Returns the report text."""
         state["report"] = generate_report(state)
-        return state["report"]
+        return state
 
     llm = LLM(model=settings.model_fast, api_key=settings.llm_api_key,
               base_url=settings.llm_base_url, temperature=0)
@@ -57,4 +57,8 @@ def run_crew(company: str, ticker: str = None) -> str:
                           expected_output="The tool output.", agent=a))
     Crew(agents=agents, tasks=tasks, process=Process.sequential, verbose=False, tracing=False).kickoff()
     # shortcut: the report comes from state, not the LLM reply, so a chatty model cannot alter it
-    return state["report"]
+    return state
+
+
+def run_crew(company: str, ticker: str = None) -> str:
+    return run_crew_state(company, ticker)["report"]
