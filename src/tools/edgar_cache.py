@@ -34,6 +34,13 @@ def _nonblank(x):
     return isinstance(x, str) and bool(x.strip())
 
 
+def _number(x):
+    try:
+        return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+    except OverflowError:  # ints too large for float, e.g. 10**350
+        return False
+
+
 def _date(x):
     try:
         return isinstance(x, str) and bool(date.fromisoformat(x))
@@ -56,14 +63,15 @@ def _valid_result(r, key):
             and isinstance(r["sources"][0], dict) and isinstance(r["raw_data"][0], dict)):
         return False
     s, d = r["sources"][0], r["raw_data"][0]
-    v, u = d.get("value"), urlparse(s.get("url") or "")
+    v, url = d.get("value"), s.get("url")
+    u = urlparse(url) if isinstance(url, str) else None
     return (r["company"] == key["company_name"] and s.get("cik") == str(key["cik_int"])
             and s.get("content_class") == key["content_class"] and d.get("unit") == key["unit"]
             and d.get("fiscal_year_end") == key["fiscal_year_end"] and d.get("xbrl_tag") == key["tag"]
-            and not d.get("error") and isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+            and not d.get("error") and _number(v)
             and _nonblank(s.get("source_id")) and s["source_id"] == d.get("source_id")
             and _nonblank(s.get("accession_number")) and s["accession_number"] == d.get("accession_number")
-            and u.scheme in ("http", "https") and bool(u.netloc)
+            and u is not None and u.scheme in ("http", "https") and bool(u.hostname)
             and _date(s.get("filing_date")) and _date(s.get("retrieved_at")))
 
 

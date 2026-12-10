@@ -122,6 +122,10 @@ def test_corrupt_entry_auto_refetches_offline_raises(live, monkeypatch):
     lambda e: e["result"]["raw_data"][0].update(value=True),       # boolean value
     lambda e: e["result"]["raw_data"][0].update(value=float("nan")),  # NaN value
     lambda e: e["result"]["sources"][0].update(url="http-not-a-url"),  # unparseable URL
+    lambda e: e["result"]["sources"][0].update(url=123),           # URL not a string
+    lambda e: e["result"]["sources"][0].update(url={"href": "https://sec.gov/"}),  # URL is an object
+    lambda e: e["result"]["sources"][0].update(url="https://:443/"),  # no hostname
+    lambda e: e["result"]["raw_data"][0].update(value=10**350),    # numeric overflow
 ])
 def test_invalid_entries_rejected(live, mutate):
     _, m = ecache.build_result_cached(*ARGS)
@@ -169,3 +173,13 @@ def test_auto_repairs_damaged_entry_once_then_offline_replays(live):
     assert m2["origin"] == "live" and live["calls"] == 1 and "unusable" in m2["cache_error"]
     r2, m3 = ecache.build_result_cached(*ARGS, mode="offline")
     assert m3["origin"] == "cache" and r2 == r and live["calls"] == 1
+
+
+def test_refresh_with_large_value_replaces_old_value_for_offline_replay(live):
+    ecache.build_result_cached(*ARGS)  # caches the old value
+    live["result"] = _result(ARGS[0], value=10**20)
+    _, m = ecache.build_result_cached(*ARGS, mode="refresh")
+    assert m["origin"] == "live"
+    live["calls"] = 0
+    r, m2 = ecache.build_result_cached(*ARGS, mode="offline")
+    assert m2["origin"] == "cache" and r["raw_data"][0]["value"] == 10**20 and live["calls"] == 0
