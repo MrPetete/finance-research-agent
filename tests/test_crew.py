@@ -4,6 +4,7 @@ from src.agents import research_agent
 from src.agents.research_agent import run_research
 from src.crew import run_crew_state
 
+META = {"origin": "cache", "retrieved_at_utc": "2026-12-11T14:06:37+00:00"}
 MOCK = {
     "company": "JD.com, Inc.",
     "sources": [{"source_id": "S01"}],
@@ -17,9 +18,9 @@ def test_supported_names_call_collector(monkeypatch, name):
 
     def fake(**kw):
         calls.append(kw)
-        return MOCK
+        return MOCK, META
 
-    monkeypatch.setattr(research_agent, "build_result", fake)
+    monkeypatch.setattr(research_agent, "build_result_cached", fake)
     result = run_research(name)
     assert len(calls) == 1
     assert calls[0]["cik_int"] == 1549802
@@ -32,7 +33,7 @@ def test_other_names_skip_collector(monkeypatch, name):
     def boom(**kw):
         raise AssertionError("collector must not be called")
 
-    monkeypatch.setattr(research_agent, "build_result", boom)
+    monkeypatch.setattr(research_agent, "build_result_cached", boom)
     assert run_research(name)["raw_data"] == []
 
 
@@ -46,3 +47,37 @@ def test_crew_runs_end_to_end():
     assert point["metric"] == "Revenue"
     assert point["value"] and point["value"] > 0
     assert point.get("error") is None
+
+
+def test_all_aliases_share_one_cache_key(monkeypatch):
+    names = []
+    monkeypatch.setattr(research_agent, "build_result_cached",
+                        lambda **kw: (names.append(kw["company_name"]) or MOCK, META))
+    for n in ["JD", "jd.com", "JD.com, Inc."]:
+        run_research(n)
+    assert set(names) == {"JD.com, Inc."}
+
+
+def test_meta_and_report_show_cached_origin(monkeypatch):
+    from src.agents.report_agent import generate_report
+    monkeypatch.setattr(research_agent, "build_result_cached", lambda **kw: (MOCK, META))
+    result, meta = research_agent.run_research_with_meta("JD")
+    assert "evidence" not in result and meta["origin"] == "cache"
+    report = generate_report({**result, "evidence": meta})
+    assert "**Evidence:** cached" in report and "2026-12-11T14:06:37+00:00" in report
+    assert "**Evidence:** live" in generate_report({"company": "X", "evidence": {"origin": "live", "retrieved_at_utc": "t"}})
+    assert "Evidence" not in generate_report({"company": "X"})
+
+
+def test_unsupported_company_has_no_evidence_meta():
+    assert research_agent.run_research_with_meta("Alibaba")[1] is None
+
+
+def test_edgar_cache_mode_env(monkeypatch):
+    seen = []
+    monkeypatch.setattr(research_agent, "build_result_cached", lambda **kw: (seen.append(kw["mode"]) or MOCK, META))
+    monkeypatch.setenv("EDGAR_CACHE_MODE", "offline")
+    run_research("JD")
+    monkeypatch.delenv("EDGAR_CACHE_MODE")
+    run_research("JD")
+    assert seen == ["offline", "auto"]
