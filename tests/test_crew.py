@@ -65,7 +65,7 @@ def test_meta_and_report_show_cached_origin(monkeypatch):
     assert "evidence" not in result and meta["origin"] == "cache"
     report = generate_report({**result, "evidence": meta})
     assert "**Evidence:** cached" in report and "2026-12-11T14:06:37+00:00" in report
-    assert "**Evidence:** live" in generate_report({"company": "X", "evidence": {"origin": "live", "retrieved_at_utc": "t"}})
+    assert "**Evidence:** live" in generate_report({"company": "X", "raw_data": MOCK["raw_data"], "evidence": {"origin": "live", "retrieved_at_utc": "t"}})
     assert "Evidence" not in generate_report({"company": "X"})
 
 
@@ -81,3 +81,20 @@ def test_edgar_cache_mode_env(monkeypatch):
     monkeypatch.delenv("EDGAR_CACHE_MODE")
     run_research("JD")
     assert seen == ["offline", "auto"]
+
+@pytest.mark.parametrize("name", ["JD.com, Inc", "Alibaba", ""])
+def test_no_evidence_report_has_no_risk_rating(name):
+    from src.agents.report_agent import generate_report
+    result, meta = research_agent.run_research_with_meta(name)
+    report = generate_report({**result, "evidence": meta, "risk_level": "low"})
+    assert "No evidence found" in report
+    assert "Risk Level" not in report and "Evidence:" not in report
+
+
+def test_failed_extraction_counts_as_no_evidence():
+    from src.agents.report_agent import generate_report
+    data = {"company": "JD.com, Inc.", "risk_level": "low",
+            "raw_data": [{"value": None, "error": "tag not found"}]}
+    assert "No evidence found" in generate_report(data)
+    data["raw_data"] = [{"value": 1, "error": None}]
+    assert "Risk Level" in generate_report(data)

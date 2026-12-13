@@ -14,6 +14,9 @@ def generate_report(data: dict) -> str:
     """
     company = data.get("company", "Unknown")
     risk_level = data.get("risk_level", "unknown")
+    if not any(isinstance(d, dict) and d.get("value") is not None and not d.get("error")
+               for d in data.get("raw_data") or []):
+        return f"# {company} — Research Report\n\n**No evidence found.** No usable data was collected, so no risk rating is shown.\n"
     ev = data.get("evidence")
     ev_line = ""
     if ev:
