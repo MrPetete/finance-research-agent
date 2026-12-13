@@ -11,7 +11,7 @@
 | Hans | His December 12 report records merged evidence-schema and cache PRs, 87 passing offline tests including Streamlit, and a successful disconnected JD Analyze demo. | Backup ready according to his report. Retain that laptop's own local cache. |
 | Phong | The report and UI changes are integrated with current `dev`. The proposal Problem section is drafted. Report regression tests and real-form AppTest cover the three supported aliases. The report includes filing citations and live/cache provenance, and omits its prototype risk rating when evidence is unusable. | Run the live refresh and disconnected terminal/browser checks on Pete's primary laptop, then confirm Pete primary and Hans backup. |
 
-The local checkout was fast-forwarded from `ac91465` through current `origin/dev` commit `8e41028`, then the report/UI changes were integrated. On this Windows machine, Python 3.12.16, Streamlit 1.68.0 and pytest 9.2.0 ran **98 tests successfully, with 3 integration tests deselected**. The run includes the cache suite and three Streamlit alias cases. Hans's 87-test result belongs to his integrated checkout. Each result describes its own run.
+The local checkout was fast-forwarded from `ac91465` through current `origin/dev` commit `8e41028`, then the report/UI changes were integrated and pushed as `a2b07f5`. On this Windows machine, Python 3.12.16, Streamlit 1.68.0 and pytest 9.2.0 ran **98 tests successfully, with 3 integration tests deselected**. The run includes the cache suite and three Streamlit alias cases. Hans's 87-test result belongs to his integrated checkout. Each result describes its own run.
 
 ## Decisions recorded in the handoff
 
@@ -28,6 +28,7 @@ The local checkout was fast-forwarded from `ac91465` through current `origin/dev
 - [ ] Configure that laptop's own valid SEC contact, refresh JD evidence, then replay in a new process with networking blocked and `SEC_UA` absent. Compare value, period, unit, accession, real content class, extraction error and original timestamp.
 - [ ] Test the actual browser Analyze action while disconnected for `JD`, `jd.com` and `JD.com, Inc.`. Check cached provenance and the original retrieval time.
 - [ ] Confirm Pete primary and Hans backup after the primary checks pass. Hans remains the reported backup-ready laptop.
+- [ ] Publish the three issue drafts after checking their current scope against the integrated implementation.
 - [ ] Update this checkpoint with observed integration/demo results before closing Week 1.
 
 This machine has no usable `SEC_UA` and no saved JD cache entry. Live SEC refresh, disconnected replay, actual-browser cache demo and the paid CrewAI integration were not run. Pete's primary-device checks remain pending. The offline test run does not substitute for those checks.

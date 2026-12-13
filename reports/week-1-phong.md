@@ -32,3 +32,12 @@
 - GitHub fetch failed with TLS/connection errors. The integrated `2e22c47` object and cache implementation are unavailable locally. Primary-device confirmation remains pending.
 - Local configuration checks found no usable SEC contact and incomplete LLM configuration. Live SEC, offline cache replay and paid CrewAI integration were not run during this checkpoint.
 - Prepared the [Week 1 team checkpoint](week-1-summary.md) with reported teammate results and the remaining demo checks.
+
+## December 13 checkpoint
+
+- Integrated the local report/UI changes with current `dev`, including the EDGAR cache and live/cache provenance from `origin/dev` through `8e41028`.
+- The report shows the cited figure, fiscal period, filing details and retrieval time. It omits the prototype risk rating when no usable cited evidence exists.
+- The local offline suite passes **98 tests, 3 integration tests deselected**. This Windows environment uses Python 3.12.16, Streamlit 1.68.0 and pytest 9.2.0.
+- Pushed the integrated changes as `a2b07f5` to `origin/dev`.
+- This machine has no usable `SEC_UA` and no saved JD cache. Pete's primary-laptop live refresh, disconnected replay and browser Analyze checks remain pending. The paid CrewAI integration was not run.
+- The three issue drafts in `docs/week-1-issues.md` remain unpublished.
