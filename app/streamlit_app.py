@@ -5,6 +5,7 @@ import logging
 import streamlit as st
 
 from src.orchestrator import analyze
+from src.tools.sec_ua import SecUserAgentError
 
 
 st.set_page_config(page_title="Finance Research Agent")
@@ -35,10 +36,11 @@ elif submitted:
         try:
             with st.spinner("Preparing report…"):
                 report = analyze(company)
+        except SecUserAgentError:
+            st.warning("Set SEC_UA to your app name and contact email for live filing data. You can still view the JD.com sample.")
         except Exception:
             logging.getLogger(__name__).exception("Company analysis failed")
             st.error("The report could not be generated. Try again in a moment.")
         else:
             st.divider()
-            st.info("Prototype report. This analysis uses placeholder data and risk ratings.")
             st.markdown(report)

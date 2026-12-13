@@ -20,7 +20,7 @@ AI agent system for the Hong Kong AI Agents Challenge 2027 - built to automate f
 
 ## How It Works
 
-The Week 0 skeleton runs all four stages as Python stubs. The diagram describes the planned pipeline.
+Streamlit runs the four Python stages in sequence. For JD.com, the Research stage reads SEC EDGAR and the Report stage displays the figure with its filing citation. The diagram describes the planned pipeline.
 
 ```
 You type: "JD.com (JD)"
@@ -104,7 +104,7 @@ py -3.12 -m venv venv
 cp .env.example .env
 ```
 
-On Windows, use `Copy-Item .env.example .env`. Keep any existing `.env` and add your OpenRouter API key when running live analysis. The skeleton tests run without a key.
+On Windows, use `Copy-Item .env.example .env` if you do not already have an `.env`. Enter your SEC contact details in `SEC_UA` for live EDGAR requests. The offline tests run without credentials.
 
 4. **Run the offline tests:**
 
@@ -132,7 +132,9 @@ On Windows:
 .\venv\Scripts\python.exe -m streamlit run app/streamlit_app.py
 ```
 
-**Analyze** runs the current stub pipeline and displays a placeholder report. **View JD.com sample** shows a historical EDGAR figure with its citation. Both work without an API key.
+**Analyze** retrieves JD.com's FY2024 revenue and filing citation when `SEC_UA` is configured. Try `JD`, `JD.com`, or `JD.com, Inc.`. The app shows an empty filing section for other companies. Risk ratings are placeholders.
+
+**View JD.com sample** displays the cited FY2025 historical figure without calling EDGAR. Streamlit uses the Python stages without an LLM key. To test the separate CrewAI entry point, configure `LLM_API_KEY`, `MODEL_FAST` and `SEC_UA`, then run `python -m pytest -q tests/test_crew.py -m integration`.
 
 ---
 
@@ -203,4 +205,4 @@ See the [Week 0 team summary](reports/week-0-summary.md) and [Week 1 issue draft
 - [x] Roles assigned
 - [x] Week 0 skeleton available on `dev`
 - [x] Week 1 Streamlit prototype started
-- [ ] Live EDGAR data connected to the report
+- [x] JD.com filing evidence connected to the report

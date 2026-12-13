@@ -6,11 +6,15 @@ _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(\.[\w-]+)+")
 _PLACEHOLDERS = ("example.com", "example.org", "your@email.com", "yourapp", "yourname", "test@test")
 
 
+class SecUserAgentError(EnvironmentError):
+    """The SEC contact information is missing or invalid."""
+
+
 def sec_user_agent():
     """Return SEC_UA, or raise EnvironmentError if unset or a placeholder."""
     ua = (os.environ.get("SEC_UA") or "").strip()
     if not ua or not _EMAIL.search(ua) or any(p in ua.lower() for p in _PLACEHOLDERS):
-        raise EnvironmentError(
+        raise SecUserAgentError(
             'SEC_UA must be set to a real "AppName contact@yourdomain" before live SEC requests '
             "(SEC fair-access policy); unset or placeholder values are rejected."
         )

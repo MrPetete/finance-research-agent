@@ -2,13 +2,15 @@ import pytest
 
 from src.agents import research_agent
 from src.agents.research_agent import run_research
-from src.crew import run_crew_state
 
 META = {"origin": "cache", "retrieved_at_utc": "2026-12-11T14:06:37+00:00"}
 MOCK = {
     "company": "JD.com, Inc.",
-    "sources": [{"source_id": "S01"}],
-    "raw_data": [{"metric": "Revenue", "value": 1158819000000, "currency": "CNY"}],
+    "sources": [{"source_id": "S01", "publisher": "SEC EDGAR", "document_type": "20-F",
+                 "filing_date": "2026-04-16", "url": "https://www.sec.gov/test",
+                 "content_class": "real"}],
+    "raw_data": [{"source_id": "S01", "metric": "Revenue", "value": 1158819000000,
+                  "unit": "CNY", "fiscal_year_end": "2024-12-31", "error": None}],
 }
 
 
@@ -39,6 +41,8 @@ def test_other_names_skip_collector(monkeypatch, name):
 
 @pytest.mark.integration
 def test_crew_runs_end_to_end():
+    from src.crew import run_crew_state
+
     state = run_crew_state("JD.com, Inc.")
     assert state["report"].startswith("# JD.com, Inc.")
     assert state["sources"], "no sources collected"
@@ -65,7 +69,10 @@ def test_meta_and_report_show_cached_origin(monkeypatch):
     assert "evidence" not in result and meta["origin"] == "cache"
     report = generate_report({**result, "evidence": meta})
     assert "**Evidence:** cached" in report and "2026-12-11T14:06:37+00:00" in report
-    assert "**Evidence:** live" in generate_report({"company": "X", "evidence": {"origin": "live", "retrieved_at_utc": "t"}})
+    assert "1,158,819,000,000" in report and "2024-12-31" in report
+    assert "https://www.sec.gov/test" in report
+    live = generate_report({**MOCK, "evidence": {"origin": "live", "retrieved_at_utc": "t"}})
+    assert "**Evidence:** live" in live
     assert "Evidence" not in generate_report({"company": "X"})
 
 
@@ -81,3 +88,24 @@ def test_edgar_cache_mode_env(monkeypatch):
     monkeypatch.delenv("EDGAR_CACHE_MODE")
     run_research("JD")
     assert seen == ["offline", "auto"]
+
+@pytest.mark.parametrize("name", ["JD.com, Inc", "Alibaba", ""])
+def test_no_evidence_report_has_no_risk_rating(name):
+    from src.agents.report_agent import generate_report
+    result, meta = research_agent.run_research_with_meta(name)
+    report = generate_report({**result, "evidence": meta, "risk_level": "low"})
+    assert "No evidence found" in report
+    assert "Risk Level" not in report and "Evidence:" not in report
+
+
+def test_failed_extraction_counts_as_no_evidence():
+    from src.agents.report_agent import generate_report
+    data = {"company": "JD.com, Inc.", "risk_level": "low",
+            "raw_data": [{"value": None, "error": "tag not found"}]}
+    assert "No evidence found" in generate_report(data)
+    data.update({
+        "sources": [{"source_id": "S01", "url": "https://www.sec.gov/test"}],
+        "raw_data": [{"source_id": "S01", "value": 1, "unit": "CNY",
+                      "fiscal_year_end": "2024-12-31", "error": None}],
+    })
+    assert "Prototype risk level" in generate_report(data)

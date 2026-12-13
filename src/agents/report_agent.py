@@ -2,21 +2,53 @@
 
 
 def generate_report(data: dict) -> str:
-    """Generate a markdown report from all agent outputs.
-
-    Args:
-        data: Combined output from all agents, must include 'company' key
-
-    Returns:
-        Markdown-formatted report string
-
-    TODO Week 2: implement full report generation with citations here.
-    """
+    """Generate a markdown report with usable filing evidence and citations."""
     company = data.get("company", "Unknown")
     risk_level = data.get("risk_level", "unknown")
-    ev = data.get("evidence")
-    ev_line = ""
-    if ev:
-        label = "cached" if ev.get("origin") == "cache" else "live"
-        ev_line = f"**Evidence:** {label} (SEC EDGAR), retrieved {ev.get('retrieved_at_utc', 'unknown')}\n\n"
-    return f"# {company} — Research Report\n\n{ev_line}**Risk Level:** {risk_level}\n\n*Full report coming in Week 2.*\n"
+    report = [f"# {company} — Research Report", "## Filing evidence"]
+    sources = {
+        source["source_id"]: source
+        for source in data.get("sources", [])
+        if isinstance(source, dict) and source.get("source_id")
+    }
+    for point in data.get("raw_data") or []:
+        if not isinstance(point, dict):
+            continue
+        source = sources.get(point.get("source_id"))
+        if (
+            point.get("value") is None
+            or point.get("error")
+            or not point.get("unit")
+            or not point.get("fiscal_year_end")
+            or not source
+            or not source.get("url")
+        ):
+            continue
+        metric = point.get("metric", "Reported figure")
+        period = point["fiscal_year_end"]
+        sample_label = " (synthetic)" if source.get("content_class") == "synthetic" else ""
+        citation = " · ".join(
+            value
+            for key in ("source_id", "publisher", "document_type")
+            if (value := source.get(key))
+        )
+        if source.get("filing_date"):
+            citation += f" · filed {source['filing_date']}"
+        report.append(
+            f"- **{metric}: {point['unit']} {point['value']:,}** "
+            f"(fiscal year ended {period}){sample_label}  \n"
+            f"  [{citation}]({source['url']})"
+        )
+    if len(report) == 2:
+        report.append("No evidence found for this lookup.")
+    else:
+        evidence = data.get("evidence")
+        if evidence:
+            label = "cached" if evidence.get("origin") == "cache" else "live"
+            report.append(
+                f"**Evidence:** {label} (SEC EDGAR), retrieved "
+                f"{evidence.get('retrieved_at_utc', 'unknown')}"
+            )
+        report.append(f"**Prototype risk level:** {risk_level}")
+    report.append("*Full report coming in Week 2.*")
+    return "\n\n".join(report) + "\n"
