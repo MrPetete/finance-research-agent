@@ -69,3 +69,6 @@ credentials.json
 *.zip
 *.tar.gz
 .superpowers/
+
+# Local EDGAR cache (never commit)
+data/cache/
