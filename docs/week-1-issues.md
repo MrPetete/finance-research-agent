@@ -2,27 +2,31 @@
 
 Target: December 15, 2026.
 
+## December 13 checkpoint
+
+The [team checkpoint](../reports/week-1-summary.md) records the Hans handoff and local test results. Cache PR #7 and report fix `8e41028` are integrated. The report now includes filing citations and live/cache provenance, and its prototype risk rating is hidden when evidence is unusable. The current checkout passes 98 offline tests, including Streamlit and the cache suite. The primary-laptop live/cache/browser confirmation is still pending. The three sections below remain issue drafts.
+
 ## Wire CrewAI into the analysis pipeline
 
 Proposed owner: Pete
 
 - Connect the four agent stages behind `src.orchestrator.analyze(company)`.
 - Implement the initial Research and Verification logic with the data interfaces agreed with Hans.
-- Review Hans's proposed evidence fields and agree on source and extraction metadata before integration.
-- Verify that the JD.com lookup produces a Markdown report. Label sample evidence used in the demo.
+- Evidence schema merged in [PR #5](https://github.com/MrPetete/finance-research-agent/pull/5). CrewAI is available as a separate entry point on `dev`.
+- Run the CrewAI integration test with configured LLM and SEC access. Verify that the JD.com report includes filing evidence.
 
 ## Integrate the JD.com EDGAR collector and HTML extractor
 
 Proposed owner: Hans
 
-- Connect the EDGAR collector and HTML extractor from [PR #2](https://github.com/MrPetete/finance-research-agent/pull/2) to the Research Agent once Pete confirms the evidence schema.
-- Verify the JD FY2025 test and add a local response cache.
-- Preserve source IDs, origin IDs, filing dates, periods and currencies.
+- The Research Agent calls the XBRL collector for JD.com FY2024. The HTML extractor remains available as a standalone utility.
+- Run the live JD.com FY2024 and FY2025 tests. Review and integrate the file cache from [PR #7](https://github.com/MrPetete/finance-research-agent/pull/7).
+- Preserve source IDs, origin IDs, filing dates, periods and currencies through the cache.
 
 ## Connect the Streamlit company form to the analysis pipeline
 
 Proposed owner: Phong
 
-- Add `app/streamlit_app.py` with a company name or ticker field.
-- Call `src.orchestrator.analyze(company)` and render the returned Markdown below the form.
-- Verify the labeled JD.com sample and its EDGAR citation. Use the [mockup](streamlit-mockup.md) for the Week 2 comparison.
+- The company form calls `src.orchestrator.analyze(company)`. The report displays the period, currency, figure and citation for JD.com FY2024.
+- Confirm the live JD.com report on a configured machine and the FY2025 sample on both teammates' machines.
+- Use the [mockup](streamlit-mockup.md) for the Week 2 comparison.
