@@ -49,10 +49,20 @@ def run_verification(data: dict) -> dict:
             continue
         values = [item["value"] for item in items]
         min_v, max_v = min(values), max(values)
-        if max_v == 0:
-            continue
-        diff_pct = abs(max_v - min_v) / max_v
-        if diff_pct > 0.10:
+        
+        # Metric-specific tolerance (Hans 2026-12-16)
+        if unit == "percent" and "ownership" in metric.lower():
+            # Ownership percentages: 0.5 percentage-point absolute tolerance
+            diff = abs(max_v - min_v)
+            is_contradiction = diff > 0.5
+        else:
+            # Everything else: 10% relative tolerance
+            if max_v == 0:
+                continue
+            diff_pct = abs(max_v - min_v) / max_v
+            is_contradiction = diff_pct > 0.10
+        
+        if is_contradiction:
             contradictions.append({
                 "metric": metric,
                 "period": period,
