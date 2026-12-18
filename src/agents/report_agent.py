@@ -61,6 +61,46 @@ def generate_report(data: dict) -> str:
                 f"  Rule: {rule}" + ("  \n  *Synthetic test data, not a real finding.*" if c.get("synthetic") else "")
             )
     
+    # Hans issue 3: show verified facts (agreements)
+    verified_facts = data.get("verified_facts") or []
+    if verified_facts:
+        report.append("## Verified facts")
+        sources = {s["source_id"]: s for s in data.get("sources", []) if isinstance(s, dict)}
+        for vf in verified_facts:
+            metric = vf.get("metric", "unknown")
+            unit = vf.get("unit", "")
+            values = vf.get("values", [])
+            source_ids = vf.get("source_ids", [])
+            if len(set(values)) == 1:
+                label = "exact match"
+            else:
+                label = "agreement within tolerance"
+            
+            # Hans Dec 16: transaction-based groups show each date with its source
+            if vf.get("transaction_id"):
+                event_dates = vf.get("event_dates", [])
+                report.append(f"- **{metric}**: {unit} {', '.join(str(v) for v in values)} — {label}")
+                for sid, edate in zip(source_ids, event_dates):
+                    s = sources.get(sid)
+                    if s:
+                        c = " · ".join(v for k in ("publisher", "document_type") if (v := s.get(k)))
+                        report.append(f"  - {c} — {edate}")
+            else:
+                # Period-based: show period once, then citations
+                period = vf.get("period", "unknown")
+                citations = []
+                for sid in source_ids:
+                    s = sources.get(sid)
+                    if s:
+                        c = " · ".join(v for k in ("source_id", "publisher", "document_type") if (v := s.get(k)))
+                        if s.get("filing_date"):
+                            c += f" · filed {s['filing_date']}"
+                        citations.append(f"[{c}]({s['url']})")
+                report.append(
+                    f"- **{metric}** ({period}): {unit} {', '.join(str(v) for v in values)} — {label}  \n"
+                    + "".join(f"  {cit}  \n" for cit in citations)
+                )
+    
     if len(report) == 2:
         report.append("No evidence found for this lookup.")
     else:
