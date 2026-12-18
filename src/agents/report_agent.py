@@ -18,17 +18,18 @@ def generate_report(data: dict) -> str:
         if not isinstance(point, dict):
             continue
         source = sources.get(point.get("source_id"))
+        period = point.get("fiscal_year_end") or point.get("event_date")
         if (
             point.get("value") is None
             or point.get("error")
             or not point.get("unit")
-            or not point.get("fiscal_year_end")
+            or not period
             or not source
             or not source.get("url")
         ):
             continue
         metric = point.get("metric", "Reported figure")
-        period = point["fiscal_year_end"]
+        period_label = "fiscal year ended" if point.get("fiscal_year_end") else "event date"
         sample_label = " (synthetic)" if source.get("content_class") == "synthetic" else ""
         citation = " · ".join(
             value
@@ -39,7 +40,7 @@ def generate_report(data: dict) -> str:
             citation += f" · filed {source['filing_date']}"
         report.append(
             f"- **{metric}: {point['unit']} {point['value']:,}** "
-            f"(fiscal year ended {period}){sample_label}  \n"
+            f"({period_label} {period}){sample_label}  \n"
             f"  [{citation}]({source['url']})"
         )
     
