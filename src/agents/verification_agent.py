@@ -55,12 +55,14 @@ def run_verification(data: dict) -> dict:
             # Ownership percentages: 0.5 percentage-point absolute tolerance
             diff = abs(max_v - min_v)
             is_contradiction = diff > 0.5
+            rule = "values differ by more than 0.5 percentage points"
         else:
             # Everything else: 10% relative tolerance
             if max_v == 0:
                 continue
             diff_pct = abs(max_v - min_v) / max_v
             is_contradiction = diff_pct > 0.10
+            rule = "values differ by more than 10%"
         
         if is_contradiction:
             contradictions.append({
@@ -71,10 +73,13 @@ def run_verification(data: dict) -> dict:
                 "values": values,
                 "source_ids": [item.get("source_id") for item in items],
                 "synthetic": any(item.get("source_id") in synthetic_ids for item in items),
-                "rule": "values differ by more than 10%",
+                "rule": rule,
             })
         else:
-            # Agreement: values within 10%
+            # Agreement: values within tolerance, require distinct sources (Hans issue 2)
+            source_ids_in_group = [item.get("source_id") for item in items]
+            if len(set(source_ids_in_group)) < 2:
+                continue
             verified_facts.append({
                 "metric": metric,
                 "period": period,
