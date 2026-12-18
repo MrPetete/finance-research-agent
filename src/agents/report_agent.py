@@ -50,13 +50,21 @@ def generate_report(data: dict) -> str:
         report.append("## Contradictions")
         for c in contradictions:
             metric = c.get("metric", "unknown")
-            period = c.get("period", "unknown")
             unit = c.get("unit", "")
             values = c.get("values", [])
             source_ids = c.get("source_ids", [])
             rule = c.get("rule", "")
+            
+            # Hans Dec 16: transaction-based contradictions show dates, not "(unknown)"
+            if c.get("transaction_id"):
+                event_dates = c.get("event_dates", [])
+                date_str = f"({', '.join(event_dates)})"
+            else:
+                period = c.get("period", "unknown")
+                date_str = f"({period})"
+            
             report.append(
-                f"- **{metric}** ({period}): {unit} {', '.join(str(v) for v in values)} "
+                f"- **{metric}** {date_str}: {unit} {', '.join(str(v) for v in values)} "
                 f"from sources {', '.join(source_ids)}  \n"
                 f"  Rule: {rule}" + ("  \n  *Synthetic test data, not a real finding.*" if c.get("synthetic") else "")
             )
@@ -84,7 +92,11 @@ def generate_report(data: dict) -> str:
                     s = sources.get(sid)
                     if s:
                         c = " · ".join(v for k in ("publisher", "document_type") if (v := s.get(k)))
-                        report.append(f"  - {c} — {edate}")
+                        # Hans: add "(announcement)" to 6-K dates
+                        if s.get("document_type") == "6-K":
+                            edate += " (announcement)"
+                        # Hans issue 2: retain filing links
+                        report.append(f"  - [{c}]({s['url']}) — {edate}")
             else:
                 # Period-based: show period once, then citations
                 period = vf.get("period", "unknown")
