@@ -47,6 +47,19 @@ def run_verification(data: dict) -> dict:
     for (metric, period_type, period, unit), items in groups.items():
         if len(items) < 2:
             continue
+        
+        # Hans edge case: require distinct filing sources (by origin_id or source_id)
+        origin_ids = []
+        for item in items:
+            sid = item.get("source_id")
+            source = next((s for s in data.get("sources") or [] if s.get("source_id") == sid), None)
+            if source:
+                origin_ids.append(source.get("origin_id") or sid)
+            else:
+                origin_ids.append(sid)
+        if len(set(origin_ids)) < 2:
+            continue
+        
         values = [item["value"] for item in items]
         min_v, max_v = min(values), max(values)
         
@@ -76,10 +89,7 @@ def run_verification(data: dict) -> dict:
                 "rule": rule,
             })
         else:
-            # Agreement: values within tolerance, require distinct sources (Hans issue 2)
-            source_ids_in_group = [item.get("source_id") for item in items]
-            if len(set(source_ids_in_group)) < 2:
-                continue
+            # Agreement: values within tolerance
             verified_facts.append({
                 "metric": metric,
                 "period": period,
