@@ -112,7 +112,8 @@ def test_html_extractor_two_documents_same_ownership_percent():
     result = run_verification(data)
     assert result["contradictions"] == []
     assert len(result["verified_facts"]) == 1
-    assert result["verified_facts"][0]["value"] == 63.2
+    assert result["verified_facts"][0]["values"] == [63.2, 63.2]
+    assert result["verified_facts"][0]["agreement"] is True
 
 
 def test_html_extractor_two_documents_disagree_on_ownership():

@@ -27,10 +27,10 @@ def run_verification(data: dict) -> dict:
     synthetic_ids = {s.get("source_id") for s in data.get("sources") or []
                      if isinstance(s, dict) and s.get("content_class") == "synthetic"}
 
-    # Group by (metric, period, unit)
+    # Group by (metric, period_type, period, unit)
     groups = {}
     for item in raw_data:
-        if not isinstance(item, dict) or item.get("value") is None:
+        if not isinstance(item, dict) or item.get("value") is None or item.get("error"):
             continue
         metric = item.get("metric")
         unit = item.get("unit")
@@ -49,10 +49,20 @@ def run_verification(data: dict) -> dict:
             continue
         values = [item["value"] for item in items]
         min_v, max_v = min(values), max(values)
-        if max_v == 0:
-            continue
-        diff_pct = abs(max_v - min_v) / max_v
-        if diff_pct > 0.10:
+        
+        # Metric-specific tolerance (Hans 2026-12-16)
+        if unit == "percent" and "ownership" in metric.lower():
+            # Ownership percentages: 0.5 percentage-point absolute tolerance
+            diff = abs(max_v - min_v)
+            is_contradiction = diff > 0.5
+        else:
+            # Everything else: 10% relative tolerance
+            if max_v == 0:
+                continue
+            diff_pct = abs(max_v - min_v) / max_v
+            is_contradiction = diff_pct > 0.10
+        
+        if is_contradiction:
             contradictions.append({
                 "metric": metric,
                 "period": period,
@@ -70,8 +80,10 @@ def run_verification(data: dict) -> dict:
                 "period": period,
                 "period_type": period_type,
                 "unit": unit,
-                "value": sum(values) / len(values),  # shortcut: average of values within 10%, show both values if this matters
+                "values": values,
+                "source_ids": [item.get("source_id") for item in items],
                 "source_count": len(items),
+                "agreement": True,
             })
 
     return {
