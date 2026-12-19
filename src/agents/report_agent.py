@@ -58,7 +58,7 @@ def generate_report(data: dict) -> str:
             # Hans Dec 16: transaction-based contradictions show dates, not "(unknown)"
             if c.get("transaction_id"):
                 event_dates = c.get("event_dates", [])
-                date_str = f"({', '.join(event_dates)})"
+                date_str = f"({', '.join(date or 'date unavailable' for date in event_dates)})"
             else:
                 period = c.get("period", "unknown")
                 date_str = f"({period})"
@@ -93,7 +93,8 @@ def generate_report(data: dict) -> str:
                     if s:
                         c = " · ".join(v for k in ("publisher", "document_type") if (v := s.get(k)))
                         # Hans: add "(announcement)" to 6-K dates
-                        if s.get("document_type") == "6-K":
+                        edate = edate or "date unavailable"
+                        if s.get("document_type") == "6-K" and edate != "date unavailable":
                             edate += " (announcement)"
                         # Hans issue 2: retain filing links
                         report.append(f"  - [{c}]({s['url']}) — {edate}")
@@ -124,5 +125,4 @@ def generate_report(data: dict) -> str:
                 f"{evidence.get('retrieved_at_utc', 'unknown')}"
             )
         report.append(f"**Prototype risk level:** {risk_level}")
-    report.append("*Full report coming in Week 2.*")
     return "\n\n".join(report) + "\n"

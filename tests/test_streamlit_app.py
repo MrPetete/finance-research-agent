@@ -57,7 +57,7 @@ def test_company_lookup_and_sourced_sample(monkeypatch, company):
     def missing_contact(company):
         raise SecUserAgentError()
 
-    monkeypatch.setattr(orchestrator, "analyze", missing_contact)
+    monkeypatch.setattr(orchestrator, "analyze_company", missing_contact)
     app.button[0].click().run()
     assert "Set SEC_UA" in app.warning[0].value
 
@@ -66,3 +66,34 @@ def test_company_lookup_and_sourced_sample(monkeypatch, company):
     assert app.metric[0].value == "CNY 1,309.085 billion"
     assert "sec.gov/" in app.markdown[0].value
     assert not app.exception
+
+
+@pytest.mark.parametrize("transaction", [False, True])
+def test_compares_sources_and_visualizes_risk(monkeypatch, conflicting_research, transaction):
+    if transaction:
+        for point in conflicting_research["raw_data"]:
+            point.pop("fiscal_year_end")
+            point["transaction_id"] = "example-acquisition"
+        conflicting_research["raw_data"][0]["event_date"] = "2024-12-31"
+
+    monkeypatch.setattr(
+        orchestrator, "run_research_with_meta", lambda company: (conflicting_research, None)
+    )
+    app_path = Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py"
+    app = AppTest.from_file(str(app_path)).run()
+    app.text_input[0].set_value("Example Company")
+    app.button[0].click().run()
+
+    assert not app.exception
+    assert [(metric.label, metric.value) for metric in app.metric] == [
+        ("Prototype risk level", "High"),
+        ("S01 · Example source A", "100 CNY"),
+        ("S02 · Example source B", "125 CNY"),
+    ]
+    assert app.get("progress")[0].proto.text == "1 of 1 comparisons flagged"
+    assert [button.proto.url for button in app.get("link_button")] == [
+        "https://example.com/a", "https://example.com/b"
+    ]
+    assert "Includes synthetic test evidence." in [caption.value for caption in app.caption]
+    if transaction:
+        assert "date unavailable" in app.markdown[0].value
