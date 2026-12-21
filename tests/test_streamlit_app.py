@@ -21,10 +21,31 @@ def test_company_lookup_and_sourced_sample(monkeypatch, company):
             }],
             "sources": [{
                 "source_id": "S01", "publisher": "SEC EDGAR", "url": filing_url,
-                "document_type": "20-F", "filing_date": "2026-04-16", "content_class": "real",
+                "document_type": "20-F", "filing_date": "2026-04-16", "content_class": "synthetic",
             }],
         }, {"origin": "cache", "retrieved_at_utc": "2026-12-11T19:04:49+00:00"})
 
+    def collect_ownership(**query):
+        # An explicit same-day synthetic claim is comparable on both Git baselines.
+        rows, sources = [], []
+        for form, acc in [("20-F", "0001193125-25-083473"), ("6-K", "0001104659-24-100255")]:
+            sid = "html:" + acc
+            sources.append({
+                "source_id": sid, "accession_number": acc, "origin_id": "synthetic:" + acc,
+                "publisher": "Synthetic issuer", "document_type": form,
+                "event_date": "2024-09-16", "content_class": "synthetic",
+                "url": "https://example.invalid/" + acc,
+            })
+            rows.append({
+                "source_id": sid, "accession_number": acc, "value": 61.5, "unit": "percent",
+                "metric": "jd_ownership_pct_of_dada", "event_date": "2024-09-16",
+                "transaction_id": "walmart_dada_2024_09", "error": None,
+                "excerpt": "[OWNERSHIP] Synthetic holding of 61.5% on September 16, 2024.",
+            })
+        return ({"company": query["company_name"], "sources": sources, "raw_data": rows},
+                {"origin": "cache", "retrieved_at_utc": "2026-12-11T19:04:49+00:00"})
+
+    monkeypatch.setattr(research_agent, "build_ownership_result_cached", collect_ownership)
     monkeypatch.setattr(research_agent, "build_result_cached", collect)
     app_path = Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py"
     app = AppTest.from_file(str(app_path)).run()
@@ -50,6 +71,8 @@ def test_company_lookup_and_sourced_sample(monkeypatch, company):
     assert "2024-12-31" in report
     assert "S01 · SEC EDGAR · 20-F · filed 2026-04-16" in report
     assert filing_url in report
+    assert "html:0001193125-25-083473" in report and "html:0001104659-24-100255" in report
+    assert "(synthetic)" in report
     assert "cached (SEC EDGAR)" in report
     assert "2026-12-11T19:04:49+00:00" in report
     assert "**Prototype risk level:** low" in report
