@@ -115,14 +115,69 @@ def generate_report(data: dict) -> str:
     
     if len(report) == 2:
         report.append("No evidence found for this lookup.")
+        # Hans H1: show warning even when no filing evidence
+        evidence = data.get("evidence")
+        if evidence and evidence.get("by_source") is not None:
+            coverage = evidence.get("coverage", {})
+            if coverage.get("ownership_usable", 0) == 0 and not coverage.get("revenue_available", True):
+                report.append("⚠️ Evidence unavailable.")
     else:
+        # Hans H1: provenance and coverage
         evidence = data.get("evidence")
         if evidence:
-            label = "cached" if evidence.get("origin") == "cache" else "live"
-            report.append(
-                f"**Evidence:** {label} (SEC EDGAR), retrieved "
-                f"{evidence.get('retrieved_at_utc', 'unknown')}"
-            )
-        report.append(f"**Prototype risk level:** {risk_level}")
+            by_source = evidence.get("by_source")
+            coverage = evidence.get("coverage", {})
+            
+            # Provenance display
+            if by_source:
+                # H1: per-source or shared
+                origins = {m["origin"] for m in by_source.values()}
+                times = {m["retrieved_at_utc"] for m in by_source.values()}
+                if len(origins) == 1 and len(times) == 1 and evidence.get("retrieved_at_utc"):
+                    # Shared provenance
+                    label = "cached" if list(origins)[0] == "cache" else "live"
+                    report.append(
+                        f"**Evidence:** {label} (SEC EDGAR), retrieved "
+                        f"{evidence['retrieved_at_utc']}"
+                    )
+                else:
+                    # Per-source provenance
+                    report.append("**Evidence:**")
+                    sources_dict = {s["source_id"]: s for s in data.get("sources", []) if isinstance(s, dict)}
+                    for sid, meta in by_source.items():
+                        s = sources_dict.get(sid)
+                        label = "cached" if meta["origin"] == "cache" else "live"
+                        name = s.get("publisher") if s else sid
+                        report.append(f"- {name}: {label}, retrieved {meta['retrieved_at_utc']}")
+            else:
+                # Legacy flat meta
+                label = "cached" if evidence.get("origin") == "cache" else "live"
+                report.append(
+                    f"**Evidence:** {label} (SEC EDGAR), retrieved "
+                    f"{evidence.get('retrieved_at_utc', 'unknown')}"
+                )
+            
+            # Coverage warnings
+            ownership_usable = coverage.get("ownership_usable", 0)
+            revenue_available = coverage.get("revenue_available", True)
+            
+            if ownership_usable == 1:
+                report.append("⚠️ Only one source available, verification incomplete.")
+            elif ownership_usable == 0 and revenue_available:
+                report.append("⚠️ Evidence unavailable.")
+            elif not revenue_available and ownership_usable > 0:
+                report.append("⚠️ Revenue unavailable.")
+            
+            # Risk suppression: omit risk when no verification happened
+            vf = data.get("verified_facts") or []
+            con = data.get("contradictions") or []
+            if vf or con:
+                report.append(f"**Prototype risk level:** {risk_level}")
+        elif evidence is None:
+            # Unsupported company: no provenance, no warnings, no risk
+            pass
+        else:
+            # Fallback: empty dict or old tests without evidence → show risk
+            report.append(f"**Prototype risk level:** {risk_level}")
     report.append("*Full report coming in Week 2.*")
     return "\n\n".join(report) + "\n"
