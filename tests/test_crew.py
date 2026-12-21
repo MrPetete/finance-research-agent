@@ -120,4 +120,4 @@ def test_failed_extraction_counts_as_no_evidence():
         "raw_data": [{"source_id": "S01", "value": 1, "unit": "CNY",
                       "fiscal_year_end": "2024-12-31", "error": None}],
     })
-    assert "Prototype risk level" in generate_report(data)
+    assert "Prototype risk level" not in generate_report(data)  # H1: no risk without verification

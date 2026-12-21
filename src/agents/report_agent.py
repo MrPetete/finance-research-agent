@@ -177,7 +177,11 @@ def generate_report(data: dict) -> str:
             # Unsupported company: no provenance, no warnings, no risk
             pass
         else:
-            # Fallback: empty dict or old tests without evidence → show risk
-            report.append(f"**Prototype risk level:** {risk_level}")
+            # Fallback: empty dict or old tests without evidence
+            # Show risk if there are verified_facts or contradictions
+            vf = data.get("verified_facts") or []
+            con = data.get("contradictions") or []
+            if vf or con:
+                report.append(f"**Prototype risk level:** {risk_level}")
     report.append("*Full report coming in Week 2.*")
     return "\n\n".join(report) + "\n"

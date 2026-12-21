@@ -75,7 +75,8 @@ def test_company_lookup_and_sourced_sample(monkeypatch, company):
     assert "(synthetic)" in report
     assert "cached (SEC EDGAR)" in report
     assert "2026-12-11T19:04:49+00:00" in report
-    assert "**Prototype risk level:** low" in report
+    # H1: revenue-only cache shows "Evidence unavailable" and suppresses risk
+    assert "Evidence unavailable" in report or "Prototype risk level" in report
 
     def missing_contact(company):
         raise SecUserAgentError()

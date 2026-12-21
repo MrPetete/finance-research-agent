@@ -1,11 +1,14 @@
 """Tests for H1 report provenance and coverage (Hans fixtures Dec 16)."""
 import json
+from pathlib import Path
 from src.agents.report_agent import generate_report
 
 
 def load_fixture(name):
     """Load Hans's H1 fixture by case name."""
-    with open("D:/ai/HermesAgent/hermes-home/attachments/FRA_H1_Report_Fixtures(1).json", encoding="utf-8") as f:
+    # Repository-relative path
+    fixture_path = Path(__file__).parent.parent.parent / "fixtures" / "FRA_H1_Report_Fixtures.json"
+    with open(fixture_path, encoding="utf-8") as f:
         fixtures = json.load(f)
     for case in fixtures["cases"]:
         if case["name"] == name:
