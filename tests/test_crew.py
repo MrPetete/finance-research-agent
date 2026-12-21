@@ -8,14 +8,25 @@ MOCK = {
     "company": "JD.com, Inc.",
     "sources": [{"source_id": "S01", "publisher": "SEC EDGAR", "document_type": "20-F",
                  "filing_date": "2026-04-16", "url": "https://www.sec.gov/test",
-                 "content_class": "real"}],
+                 "content_class": "synthetic"}],
     "raw_data": [{"source_id": "S01", "metric": "Revenue", "value": 1158819000000,
                   "unit": "CNY", "fiscal_year_end": "2024-12-31", "error": None}],
 }
 
 
+@pytest.fixture
+def ownership_unavailable(monkeypatch):
+    """Keep the original revenue-only assertions independent of network and cache."""
+    from src.tools.ownership_cache import CacheMiss
+
+    def unavailable(**kwargs):
+        raise CacheMiss("synthetic ownership miss")
+
+    monkeypatch.setattr(research_agent, "build_ownership_result_cached", unavailable)
+
+
 @pytest.mark.parametrize("name", ["JD", "JD.com", "JD.com, Inc.", "  jd.COM  ", "jd.com, inc."])
-def test_supported_names_call_collector(monkeypatch, name):
+def test_supported_names_call_collector(monkeypatch, ownership_unavailable, name):
     calls = []
 
     def fake(**kw):
@@ -36,6 +47,7 @@ def test_other_names_skip_collector(monkeypatch, name):
         raise AssertionError("collector must not be called")
 
     monkeypatch.setattr(research_agent, "build_result_cached", boom)
+    monkeypatch.setattr(research_agent, "build_ownership_result_cached", boom)
     assert run_research(name)["raw_data"] == []
 
 
@@ -53,7 +65,7 @@ def test_crew_runs_end_to_end():
     assert point.get("error") is None
 
 
-def test_all_aliases_share_one_cache_key(monkeypatch):
+def test_all_aliases_share_one_cache_key(monkeypatch, ownership_unavailable):
     names = []
     monkeypatch.setattr(research_agent, "build_result_cached",
                         lambda **kw: (names.append(kw["company_name"]) or MOCK, META))
@@ -62,7 +74,7 @@ def test_all_aliases_share_one_cache_key(monkeypatch):
     assert set(names) == {"JD.com, Inc."}
 
 
-def test_meta_and_report_show_cached_origin(monkeypatch):
+def test_meta_and_report_show_cached_origin(monkeypatch, ownership_unavailable):
     from src.agents.report_agent import generate_report
     monkeypatch.setattr(research_agent, "build_result_cached", lambda **kw: (MOCK, META))
     result, meta = research_agent.run_research_with_meta("JD")
@@ -80,7 +92,7 @@ def test_unsupported_company_has_no_evidence_meta():
     assert research_agent.run_research_with_meta("Alibaba")[1] is None
 
 
-def test_edgar_cache_mode_env(monkeypatch):
+def test_edgar_cache_mode_env(monkeypatch, ownership_unavailable):
     seen = []
     monkeypatch.setattr(research_agent, "build_result_cached", lambda **kw: (seen.append(kw["mode"]) or MOCK, META))
     monkeypatch.setenv("EDGAR_CACHE_MODE", "offline")
