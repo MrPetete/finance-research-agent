@@ -1,12 +1,12 @@
 # Week 2 Team Summary
 
-**Week:** December 16â€“22, 2026
+**Week:** December 16–22, 2026
 **Status:** December 19 checkpoint, pending Pete's and Hans's Week 2 reports
 
 ## Completed
 
-- GitHub changes on `dev` add rule-based contradiction detection, distinct-source checks, transaction grouping, risk levels and cited report output. [PR #10](https://github.com/MrPetete/finance-research-agent/pull/10) Â· [PR #11](https://github.com/MrPetete/finance-research-agent/pull/11) Â· [PR #12](https://github.com/MrPetete/finance-research-agent/pull/12)
-- Phong added the Streamlit comparison, risk display and proposal sections for slides 5â€“10. [Phong's report](week-2-phong.md)
+- GitHub changes on `dev` add rule-based contradiction detection, distinct-source checks, transaction grouping, risk levels and cited report output. [PR #10](https://github.com/MrPetete/finance-research-agent/pull/10) · [PR #11](https://github.com/MrPetete/finance-research-agent/pull/11) · [PR #12](https://github.com/MrPetete/finance-research-agent/pull/12)
+- Phong added the Streamlit comparison, risk display and proposal sections for slides 5–10. [Phong's report](week-2-phong.md)
 - The offline checks verify flags, source links and risk presentation with synthetic evidence. The JD.com historical sample is available separately in the app.
 
 ## Open before feature freeze

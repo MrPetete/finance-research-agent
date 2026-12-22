@@ -1,6 +1,6 @@
-# Week 2 Report â€” Phong
+# Week 2 Report — Phong
 
-**Week:** December 16â€“22, 2026
+**Week:** December 16–22, 2026
 **Role:** Product Lead
 **Checkpoint:** December 19
 
@@ -8,7 +8,7 @@
 
 - Added side-by-side Streamlit comparisons. The view shows each figure, date, source link and the rule that triggered the flag.
 - Added the prototype risk level and a bar showing the share of comparable groups flagged. The screen indicates when distinct sources are unavailable for comparison.
-- Wrote the Solution and Architecture sections for slides 5â€“10 in [the proposal outline](../docs/proposal-outline.md).
+- Wrote the Solution and Architecture sections for slides 5–10 in [the proposal outline](../docs/proposal-outline.md).
 - Verified the comparison and risk display through Streamlit tests with two synthetic sources. The tests also cover transaction grouping with a missing date.
 
 ## Blockers and changes from plan
