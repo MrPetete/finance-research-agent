@@ -144,10 +144,27 @@ def generate_report(data: dict) -> str:
                     # Per-source provenance
                     report.append("**Evidence:**")
                     sources_dict = {s["source_id"]: s for s in data.get("sources", []) if isinstance(s, dict)}
+                    raw_data = data.get("raw_data", [])
+                    
+                    # Detect publisher duplicates to add metric labels
+                    publishers = [sources_dict.get(sid, {}).get("publisher") for sid in by_source.keys()]
+                    has_duplicates = len(publishers) != len(set(publishers))
+                    
                     for sid, meta in by_source.items():
                         s = sources_dict.get(sid)
                         label = "cached" if meta["origin"] == "cache" else "live"
-                        name = s.get("publisher") if s else sid
+                        name = s.get("publisher", sid) if s else sid
+                        
+                        # Add metric label when publisher repeats
+                        if has_duplicates and s:
+                            # Find metric for this source_id
+                            metrics = [r.get("metric") for r in raw_data if r.get("source_id") == sid and r.get("metric")]
+                            if metrics:
+                                metric = metrics[0]
+                                # Friendly label for ownership
+                                metric_label = "Ownership" if "ownership" in metric.lower() else metric
+                                name = f"{name} ({metric_label})"
+                        
                         report.append(f"- {name}: {label}, retrieved {meta['retrieved_at_utc']}")
             else:
                 # Legacy flat meta
