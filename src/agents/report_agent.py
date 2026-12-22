@@ -58,7 +58,7 @@ def generate_report(data: dict) -> str:
             # Hans Dec 16: transaction-based contradictions show dates, not "(unknown)"
             if c.get("transaction_id"):
                 event_dates = c.get("event_dates", [])
-                date_str = f"({', '.join(event_dates)})"
+                date_str = f"({', '.join('date unavailable' if date is None else str(date) for date in event_dates)})"
             else:
                 period = c.get("period", "unknown")
                 date_str = f"({period})"
