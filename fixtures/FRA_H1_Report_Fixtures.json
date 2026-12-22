@@ -1,0 +1,968 @@
+{
+  "purpose": "Proposed H1 report contract. All examples are synthetic, including timestamps, values and simulated retrieval modes. No H1 implementation or live call.",
+  "base": "3381f0c60d549c16cb50b24d6062d322014e83ce",
+  "usage": "For each case call generate_report(case[\"report_input\"]). The expected object describes requested behavior for the new report. It does not describe test results. Existing verifier and risk outputs are included unchanged.",
+  "contract": [
+    "run_research_with_meta returns (result, meta). The orchestrator passes meta as report_input.evidence. run_research returns only company, sources and raw_data.",
+    "Use by_source keyed by source_id for usable evidence. Each origin is live or cache. Each retrieved_at_utc is the original collector timestamp. The original per-filing retrieval date stays in sources[].retrieved_at. Preserve distinct source IDs when two metrics cite the same filing.",
+    "Use one top line when all usable sources have the same origin and original timestamp. Otherwise label each source. A common origin can have a null summary time. Never treat mixed or null as live.",
+    "Count distinct usable ownership filing origins only. Revenue does not count. Show ownership warnings under ownership, even when revenue is available. If neither metric is usable, show Evidence unavailable. once. Revenue unavailable. is suggested wording when only ownership succeeds.",
+    "For H1, omit the risk rating when both verified_facts and contradictions are empty. Always retain synthetic labels. Distinguish unsupported company (null evidence) from attempted collection with no usable data. Preserve legacy behavior when the evidence object has no by_source."
+  ],
+  "cases": [
+    {
+      "name": "mixed_origins",
+      "report_input": {
+        "company": "JD.com, Inc.",
+        "sources": [
+          {
+            "source_id": "S01",
+            "origin_id": "edgar:20f:0001193125-25-083473",
+            "accession_number": "0001193125-25-083473",
+            "publisher": "JD.com, Inc.",
+            "document_type": "20-F",
+            "filing_date": "2025-04-17",
+            "reporting_period_end": "2024-12-31",
+            "event_date": null,
+            "content_class": "synthetic",
+            "url": "https://example.invalid/filing/0001193125-25-083473",
+            "retrieved_at": "2026-12-21"
+          },
+          {
+            "source_id": "html:0001193125-25-083473",
+            "origin_id": "edgar:20f:0001193125-25-083473",
+            "accession_number": "0001193125-25-083473",
+            "publisher": "JD.com, Inc.",
+            "document_type": "20-F",
+            "filing_date": "2025-04-17",
+            "reporting_period_end": "2024-12-31",
+            "event_date": "2024-09",
+            "content_class": "synthetic",
+            "url": "https://example.invalid/filing/0001193125-25-083473",
+            "retrieved_at": "2026-12-20"
+          },
+          {
+            "source_id": "html:0001104659-24-100255",
+            "origin_id": "edgar:6k:0001104659-24-100255",
+            "accession_number": "0001104659-24-100255",
+            "publisher": "Dada Nexus Limited",
+            "document_type": "6-K",
+            "filing_date": "2024-09-16",
+            "reporting_period_end": "2024-09-16",
+            "event_date": "2024-09-16",
+            "content_class": "synthetic",
+            "url": "https://example.invalid/filing/0001104659-24-100255",
+            "retrieved_at": "2026-12-20"
+          }
+        ],
+        "raw_data": [
+          {
+            "source_id": "S01",
+            "accession_number": "0001193125-25-083473",
+            "extraction_method": "xbrl",
+            "metric": "Revenue",
+            "value": 123456789,
+            "unit": "CNY",
+            "event_date": null,
+            "error": null,
+            "fiscal_year_end": "2024-12-31"
+          },
+          {
+            "source_id": "html:0001193125-25-083473",
+            "accession_number": "0001193125-25-083473",
+            "extraction_method": "html-regex",
+            "metric": "jd_ownership_pct_of_dada",
+            "value": 61.0,
+            "unit": "percent",
+            "event_date": "2024-09",
+            "error": null,
+            "transaction_id": "walmart_dada_2024_09",
+            "excerpt": "[OWNERSHIP] Synthetic example of 61.0% ownership."
+          },
+          {
+            "source_id": "html:0001104659-24-100255",
+            "accession_number": "0001104659-24-100255",
+            "extraction_method": "html-regex",
+            "metric": "jd_ownership_pct_of_dada",
+            "value": 61.0,
+            "unit": "percent",
+            "event_date": "2024-09-16",
+            "error": null,
+            "transaction_id": "walmart_dada_2024_09",
+            "excerpt": "[OWNERSHIP] Synthetic example of 61.0% ownership."
+          }
+        ],
+        "verified_facts": [
+          {
+            "metric": "jd_ownership_pct_of_dada",
+            "unit": "percent",
+            "values": [
+              61.0,
+              61.0
+            ],
+            "source_ids": [
+              "html:0001193125-25-083473",
+              "html:0001104659-24-100255"
+            ],
+            "source_count": 2,
+            "agreement": true,
+            "transaction_id": "walmart_dada_2024_09",
+            "event_dates": [
+              "2024-09",
+              "2024-09-16"
+            ]
+          }
+        ],
+        "contradictions": [],
+        "risk_level": "low",
+        "flags": [],
+        "evidence": {
+          "mode": "auto",
+          "origin": "mixed",
+          "retrieved_at_utc": null,
+          "by_source": {
+            "S01": {
+              "origin": "live",
+              "retrieved_at_utc": "2026-12-21T10:40:14+00:00"
+            },
+            "html:0001193125-25-083473": {
+              "origin": "cache",
+              "retrieved_at_utc": "2026-12-20T08:00:00+00:00"
+            },
+            "html:0001104659-24-100255": {
+              "origin": "cache",
+              "retrieved_at_utc": "2026-12-20T08:00:00+00:00"
+            }
+          },
+          "coverage": {
+            "revenue_available": true,
+            "ownership_usable": 2
+          }
+        }
+      },
+      "expected": {
+        "provenance_display": "per_source",
+        "warning_text": [],
+        "show_risk": true,
+        "ownership_agreements": 1,
+        "ownership_contradictions": 0,
+        "show_revenue": true
+      }
+    },
+    {
+      "name": "same_origin_different_times",
+      "report_input": {
+        "company": "JD.com, Inc.",
+        "sources": [
+          {
+            "source_id": "S01",
+            "origin_id": "edgar:20f:0001193125-25-083473",
+            "accession_number": "0001193125-25-083473",
+            "publisher": "JD.com, Inc.",
+            "document_type": "20-F",
+            "filing_date": "2025-04-17",
+            "reporting_period_end": "2024-12-31",
+            "event_date": null,
+            "content_class": "synthetic",
+            "url": "https://example.invalid/filing/0001193125-25-083473",
+            "retrieved_at": "2026-12-21"
+          },
+          {
+            "source_id": "html:0001193125-25-083473",
+            "origin_id": "edgar:20f:0001193125-25-083473",
+            "accession_number": "0001193125-25-083473",
+            "publisher": "JD.com, Inc.",
+            "document_type": "20-F",
+            "filing_date": "2025-04-17",
+            "reporting_period_end": "2024-12-31",
+            "event_date": "2024-09",
+            "content_class": "synthetic",
+            "url": "https://example.invalid/filing/0001193125-25-083473",
+            "retrieved_at": "2026-12-20"
+          },
+          {
+            "source_id": "html:0001104659-24-100255",
+            "origin_id": "edgar:6k:0001104659-24-100255",
+            "accession_number": "0001104659-24-100255",
+            "publisher": "Dada Nexus Limited",
+            "document_type": "6-K",
+            "filing_date": "2024-09-16",
+            "reporting_period_end": "2024-09-16",
+            "event_date": "2024-09-16",
+            "content_class": "synthetic",
+            "url": "https://example.invalid/filing/0001104659-24-100255",
+            "retrieved_at": "2026-12-20"
+          }
+        ],
+        "raw_data": [
+          {
+            "source_id": "S01",
+            "accession_number": "0001193125-25-083473",
+            "extraction_method": "xbrl",
+            "metric": "Revenue",
+            "value": 123456789,
+            "unit": "CNY",
+            "event_date": null,
+            "error": null,
+            "fiscal_year_end": "2024-12-31"
+          },
+          {
+            "source_id": "html:0001193125-25-083473",
+            "accession_number": "0001193125-25-083473",
+            "extraction_method": "html-regex",
+            "metric": "jd_ownership_pct_of_dada",
+            "value": 61.0,
+            "unit": "percent",
+            "event_date": "2024-09",
+            "error": null,
+            "transaction_id": "walmart_dada_2024_09",
+            "excerpt": "[OWNERSHIP] Synthetic example of 61.0% ownership."
+          },
+          {
+            "source_id": "html:0001104659-24-100255",
+            "accession_number": "0001104659-24-100255",
+            "extraction_method": "html-regex",
+            "metric": "jd_ownership_pct_of_dada",
+            "value": 61.0,
+            "unit": "percent",
+            "event_date": "2024-09-16",
+            "error": null,
+            "transaction_id": "walmart_dada_2024_09",
+            "excerpt": "[OWNERSHIP] Synthetic example of 61.0% ownership."
+          }
+        ],
+        "verified_facts": [
+          {
+            "metric": "jd_ownership_pct_of_dada",
+            "unit": "percent",
+            "values": [
+              61.0,
+              61.0
+            ],
+            "source_ids": [
+              "html:0001193125-25-083473",
+              "html:0001104659-24-100255"
+            ],
+            "source_count": 2,
+            "agreement": true,
+            "transaction_id": "walmart_dada_2024_09",
+            "event_dates": [
+              "2024-09",
+              "2024-09-16"
+            ]
+          }
+        ],
+        "contradictions": [],
+        "risk_level": "low",
+        "flags": [],
+        "evidence": {
+          "mode": "offline",
+          "origin": "cache",
+          "retrieved_at_utc": null,
+          "by_source": {
+            "S01": {
+              "origin": "cache",
+              "retrieved_at_utc": "2026-12-21T10:40:14+00:00"
+            },
+            "html:0001193125-25-083473": {
+              "origin": "cache",
+              "retrieved_at_utc": "2026-12-20T08:00:00+00:00"
+            },
+            "html:0001104659-24-100255": {
+              "origin": "cache",
+              "retrieved_at_utc": "2026-12-20T08:00:00+00:00"
+            }
+          },
+          "coverage": {
+            "revenue_available": true,
+            "ownership_usable": 2
+          }
+        }
+      },
+      "expected": {
+        "provenance_display": "per_source",
+        "warning_text": [],
+        "show_risk": true,
+        "ownership_agreements": 1,
+        "ownership_contradictions": 0,
+        "show_revenue": true
+      }
+    },
+    {
+      "name": "same_origin_same_time",
+      "report_input": {
+        "company": "JD.com, Inc.",
+        "sources": [
+          {
+            "source_id": "S01",
+            "origin_id": "edgar:20f:0001193125-25-083473",
+            "accession_number": "0001193125-25-083473",
+            "publisher": "JD.com, Inc.",
+            "document_type": "20-F",
+            "filing_date": "2025-04-17",
+            "reporting_period_end": "2024-12-31",
+            "event_date": null,
+            "content_class": "synthetic",
+            "url": "https://example.invalid/filing/0001193125-25-083473",
+            "retrieved_at": "2026-12-20"
+          },
+          {
+            "source_id": "html:0001193125-25-083473",
+            "origin_id": "edgar:20f:0001193125-25-083473",
+            "accession_number": "0001193125-25-083473",
+            "publisher": "JD.com, Inc.",
+            "document_type": "20-F",
+            "filing_date": "2025-04-17",
+            "reporting_period_end": "2024-12-31",
+            "event_date": "2024-09",
+            "content_class": "synthetic",
+            "url": "https://example.invalid/filing/0001193125-25-083473",
+            "retrieved_at": "2026-12-20"
+          },
+          {
+            "source_id": "html:0001104659-24-100255",
+            "origin_id": "edgar:6k:0001104659-24-100255",
+            "accession_number": "0001104659-24-100255",
+            "publisher": "Dada Nexus Limited",
+            "document_type": "6-K",
+            "filing_date": "2024-09-16",
+            "reporting_period_end": "2024-09-16",
+            "event_date": "2024-09-16",
+            "content_class": "synthetic",
+            "url": "https://example.invalid/filing/0001104659-24-100255",
+            "retrieved_at": "2026-12-20"
+          }
+        ],
+        "raw_data": [
+          {
+            "source_id": "S01",
+            "accession_number": "0001193125-25-083473",
+            "extraction_method": "xbrl",
+            "metric": "Revenue",
+            "value": 123456789,
+            "unit": "CNY",
+            "event_date": null,
+            "error": null,
+            "fiscal_year_end": "2024-12-31"
+          },
+          {
+            "source_id": "html:0001193125-25-083473",
+            "accession_number": "0001193125-25-083473",
+            "extraction_method": "html-regex",
+            "metric": "jd_ownership_pct_of_dada",
+            "value": 61.0,
+            "unit": "percent",
+            "event_date": "2024-09",
+            "error": null,
+            "transaction_id": "walmart_dada_2024_09",
+            "excerpt": "[OWNERSHIP] Synthetic example of 61.0% ownership."
+          },
+          {
+            "source_id": "html:0001104659-24-100255",
+            "accession_number": "0001104659-24-100255",
+            "extraction_method": "html-regex",
+            "metric": "jd_ownership_pct_of_dada",
+            "value": 61.0,
+            "unit": "percent",
+            "event_date": "2024-09-16",
+            "error": null,
+            "transaction_id": "walmart_dada_2024_09",
+            "excerpt": "[OWNERSHIP] Synthetic example of 61.0% ownership."
+          }
+        ],
+        "verified_facts": [
+          {
+            "metric": "jd_ownership_pct_of_dada",
+            "unit": "percent",
+            "values": [
+              61.0,
+              61.0
+            ],
+            "source_ids": [
+              "html:0001193125-25-083473",
+              "html:0001104659-24-100255"
+            ],
+            "source_count": 2,
+            "agreement": true,
+            "transaction_id": "walmart_dada_2024_09",
+            "event_dates": [
+              "2024-09",
+              "2024-09-16"
+            ]
+          }
+        ],
+        "contradictions": [],
+        "risk_level": "low",
+        "flags": [],
+        "evidence": {
+          "mode": "offline",
+          "origin": "cache",
+          "retrieved_at_utc": "2026-12-20T08:00:00+00:00",
+          "by_source": {
+            "S01": {
+              "origin": "cache",
+              "retrieved_at_utc": "2026-12-20T08:00:00+00:00"
+            },
+            "html:0001193125-25-083473": {
+              "origin": "cache",
+              "retrieved_at_utc": "2026-12-20T08:00:00+00:00"
+            },
+            "html:0001104659-24-100255": {
+              "origin": "cache",
+              "retrieved_at_utc": "2026-12-20T08:00:00+00:00"
+            }
+          },
+          "coverage": {
+            "revenue_available": true,
+            "ownership_usable": 2
+          }
+        }
+      },
+      "expected": {
+        "provenance_display": "shared",
+        "warning_text": [],
+        "show_risk": true,
+        "ownership_agreements": 1,
+        "ownership_contradictions": 0,
+        "show_revenue": true
+      }
+    },
+    {
+      "name": "one_usable_ownership_filing",
+      "report_input": {
+        "company": "JD.com, Inc.",
+        "sources": [
+          {
+            "source_id": "S01",
+            "origin_id": "edgar:20f:0001193125-25-083473",
+            "accession_number": "0001193125-25-083473",
+            "publisher": "JD.com, Inc.",
+            "document_type": "20-F",
+            "filing_date": "2025-04-17",
+            "reporting_period_end": "2024-12-31",
+            "event_date": null,
+            "content_class": "synthetic",
+            "url": "https://example.invalid/filing/0001193125-25-083473",
+            "retrieved_at": "2026-12-21"
+          },
+          {
+            "source_id": "html:0001193125-25-083473",
+            "origin_id": "edgar:20f:0001193125-25-083473",
+            "accession_number": "0001193125-25-083473",
+            "publisher": "JD.com, Inc.",
+            "document_type": "20-F",
+            "filing_date": "2025-04-17",
+            "reporting_period_end": "2024-12-31",
+            "event_date": "2024-09",
+            "content_class": "synthetic",
+            "url": "https://example.invalid/filing/0001193125-25-083473",
+            "retrieved_at": "2026-12-21"
+          },
+          {
+            "source_id": "html:0001104659-24-100255",
+            "origin_id": "edgar:6k:0001104659-24-100255",
+            "accession_number": "0001104659-24-100255",
+            "publisher": "Dada Nexus Limited",
+            "document_type": "6-K",
+            "filing_date": "2024-09-16",
+            "reporting_period_end": "2024-09-16",
+            "event_date": null,
+            "content_class": "synthetic",
+            "url": "https://example.invalid/filing/0001104659-24-100255",
+            "retrieved_at": "2026-12-21"
+          }
+        ],
+        "raw_data": [
+          {
+            "source_id": "S01",
+            "accession_number": "0001193125-25-083473",
+            "extraction_method": "xbrl",
+            "metric": "Revenue",
+            "value": 123456789,
+            "unit": "CNY",
+            "event_date": null,
+            "error": null,
+            "fiscal_year_end": "2024-12-31"
+          },
+          {
+            "source_id": "html:0001193125-25-083473",
+            "accession_number": "0001193125-25-083473",
+            "extraction_method": "html-regex",
+            "metric": "jd_ownership_pct_of_dada",
+            "value": 61.0,
+            "unit": "percent",
+            "event_date": "2024-09",
+            "error": null,
+            "transaction_id": "walmart_dada_2024_09",
+            "excerpt": "[OWNERSHIP] Synthetic example of 61.0% ownership."
+          },
+          {
+            "source_id": "html:0001104659-24-100255",
+            "accession_number": "0001104659-24-100255",
+            "extraction_method": "html-regex",
+            "metric": "jd_ownership_pct_of_dada",
+            "value": null,
+            "unit": "percent",
+            "event_date": null,
+            "error": "synthetic extraction failure",
+            "transaction_id": null,
+            "excerpt": null
+          }
+        ],
+        "verified_facts": [],
+        "contradictions": [],
+        "risk_level": "low",
+        "flags": [],
+        "evidence": {
+          "mode": "refresh",
+          "origin": "live",
+          "retrieved_at_utc": "2026-12-21T10:40:14+00:00",
+          "by_source": {
+            "S01": {
+              "origin": "live",
+              "retrieved_at_utc": "2026-12-21T10:40:14+00:00"
+            },
+            "html:0001193125-25-083473": {
+              "origin": "live",
+              "retrieved_at_utc": "2026-12-21T10:40:14+00:00"
+            }
+          },
+          "coverage": {
+            "revenue_available": true,
+            "ownership_usable": 1
+          }
+        }
+      },
+      "expected": {
+        "provenance_display": "shared",
+        "warning_text": [
+          "Only one source available, verification incomplete."
+        ],
+        "show_risk": false,
+        "ownership_agreements": 0,
+        "ownership_contradictions": 0,
+        "show_revenue": true
+      }
+    },
+    {
+      "name": "revenue_only",
+      "report_input": {
+        "company": "JD.com, Inc.",
+        "sources": [
+          {
+            "source_id": "S01",
+            "origin_id": "edgar:20f:0001193125-25-083473",
+            "accession_number": "0001193125-25-083473",
+            "publisher": "JD.com, Inc.",
+            "document_type": "20-F",
+            "filing_date": "2025-04-17",
+            "reporting_period_end": "2024-12-31",
+            "event_date": null,
+            "content_class": "synthetic",
+            "url": "https://example.invalid/filing/0001193125-25-083473",
+            "retrieved_at": "2026-12-20"
+          }
+        ],
+        "raw_data": [
+          {
+            "source_id": "S01",
+            "accession_number": "0001193125-25-083473",
+            "extraction_method": "xbrl",
+            "metric": "Revenue",
+            "value": 123456789,
+            "unit": "CNY",
+            "event_date": null,
+            "error": null,
+            "fiscal_year_end": "2024-12-31"
+          }
+        ],
+        "verified_facts": [],
+        "contradictions": [],
+        "risk_level": "low",
+        "flags": [],
+        "evidence": {
+          "mode": "offline",
+          "origin": "cache",
+          "retrieved_at_utc": "2026-12-20T08:00:00+00:00",
+          "by_source": {
+            "S01": {
+              "origin": "cache",
+              "retrieved_at_utc": "2026-12-20T08:00:00+00:00"
+            }
+          },
+          "coverage": {
+            "revenue_available": true,
+            "ownership_usable": 0
+          }
+        }
+      },
+      "expected": {
+        "provenance_display": "shared",
+        "warning_text": [
+          "Evidence unavailable."
+        ],
+        "show_risk": false,
+        "ownership_agreements": 0,
+        "ownership_contradictions": 0,
+        "show_revenue": true
+      }
+    },
+    {
+      "name": "ownership_only",
+      "report_input": {
+        "company": "JD.com, Inc.",
+        "sources": [
+          {
+            "source_id": "html:0001193125-25-083473",
+            "origin_id": "edgar:20f:0001193125-25-083473",
+            "accession_number": "0001193125-25-083473",
+            "publisher": "JD.com, Inc.",
+            "document_type": "20-F",
+            "filing_date": "2025-04-17",
+            "reporting_period_end": "2024-12-31",
+            "event_date": "2024-09",
+            "content_class": "synthetic",
+            "url": "https://example.invalid/filing/0001193125-25-083473",
+            "retrieved_at": "2026-12-20"
+          },
+          {
+            "source_id": "html:0001104659-24-100255",
+            "origin_id": "edgar:6k:0001104659-24-100255",
+            "accession_number": "0001104659-24-100255",
+            "publisher": "Dada Nexus Limited",
+            "document_type": "6-K",
+            "filing_date": "2024-09-16",
+            "reporting_period_end": "2024-09-16",
+            "event_date": "2024-09-16",
+            "content_class": "synthetic",
+            "url": "https://example.invalid/filing/0001104659-24-100255",
+            "retrieved_at": "2026-12-20"
+          }
+        ],
+        "raw_data": [
+          {
+            "source_id": "html:0001193125-25-083473",
+            "accession_number": "0001193125-25-083473",
+            "extraction_method": "html-regex",
+            "metric": "jd_ownership_pct_of_dada",
+            "value": 61.0,
+            "unit": "percent",
+            "event_date": "2024-09",
+            "error": null,
+            "transaction_id": "walmart_dada_2024_09",
+            "excerpt": "[OWNERSHIP] Synthetic example of 61.0% ownership."
+          },
+          {
+            "source_id": "html:0001104659-24-100255",
+            "accession_number": "0001104659-24-100255",
+            "extraction_method": "html-regex",
+            "metric": "jd_ownership_pct_of_dada",
+            "value": 61.0,
+            "unit": "percent",
+            "event_date": "2024-09-16",
+            "error": null,
+            "transaction_id": "walmart_dada_2024_09",
+            "excerpt": "[OWNERSHIP] Synthetic example of 61.0% ownership."
+          }
+        ],
+        "verified_facts": [
+          {
+            "metric": "jd_ownership_pct_of_dada",
+            "unit": "percent",
+            "values": [
+              61.0,
+              61.0
+            ],
+            "source_ids": [
+              "html:0001193125-25-083473",
+              "html:0001104659-24-100255"
+            ],
+            "source_count": 2,
+            "agreement": true,
+            "transaction_id": "walmart_dada_2024_09",
+            "event_dates": [
+              "2024-09",
+              "2024-09-16"
+            ]
+          }
+        ],
+        "contradictions": [],
+        "risk_level": "low",
+        "flags": [],
+        "evidence": {
+          "mode": "offline",
+          "origin": "cache",
+          "retrieved_at_utc": "2026-12-20T08:00:00+00:00",
+          "by_source": {
+            "html:0001193125-25-083473": {
+              "origin": "cache",
+              "retrieved_at_utc": "2026-12-20T08:00:00+00:00"
+            },
+            "html:0001104659-24-100255": {
+              "origin": "cache",
+              "retrieved_at_utc": "2026-12-20T08:00:00+00:00"
+            }
+          },
+          "coverage": {
+            "revenue_available": false,
+            "ownership_usable": 2
+          }
+        }
+      },
+      "expected": {
+        "provenance_display": "shared",
+        "warning_text": [
+          "Revenue unavailable."
+        ],
+        "show_risk": true,
+        "ownership_agreements": 1,
+        "ownership_contradictions": 0,
+        "show_revenue": false
+      }
+    },
+    {
+      "name": "all_unavailable",
+      "report_input": {
+        "company": "JD.com, Inc.",
+        "sources": [],
+        "raw_data": [],
+        "verified_facts": [],
+        "contradictions": [],
+        "risk_level": "low",
+        "flags": [],
+        "evidence": {
+          "mode": "offline",
+          "origin": null,
+          "retrieved_at_utc": null,
+          "by_source": {},
+          "coverage": {
+            "revenue_available": false,
+            "ownership_usable": 0
+          }
+        }
+      },
+      "expected": {
+        "provenance_display": "none",
+        "warning_text": [
+          "Evidence unavailable."
+        ],
+        "show_risk": false,
+        "ownership_agreements": 0,
+        "ownership_contradictions": 0,
+        "show_revenue": false
+      }
+    },
+    {
+      "name": "ownership_contradiction",
+      "report_input": {
+        "company": "JD.com, Inc.",
+        "sources": [
+          {
+            "source_id": "S01",
+            "origin_id": "edgar:20f:0001193125-25-083473",
+            "accession_number": "0001193125-25-083473",
+            "publisher": "JD.com, Inc.",
+            "document_type": "20-F",
+            "filing_date": "2025-04-17",
+            "reporting_period_end": "2024-12-31",
+            "event_date": null,
+            "content_class": "synthetic",
+            "url": "https://example.invalid/filing/0001193125-25-083473",
+            "retrieved_at": "2026-12-21"
+          },
+          {
+            "source_id": "html:0001193125-25-083473",
+            "origin_id": "edgar:20f:0001193125-25-083473",
+            "accession_number": "0001193125-25-083473",
+            "publisher": "JD.com, Inc.",
+            "document_type": "20-F",
+            "filing_date": "2025-04-17",
+            "reporting_period_end": "2024-12-31",
+            "event_date": "2024-09",
+            "content_class": "synthetic",
+            "url": "https://example.invalid/filing/0001193125-25-083473",
+            "retrieved_at": "2026-12-21"
+          },
+          {
+            "source_id": "html:0001104659-24-100255",
+            "origin_id": "edgar:6k:0001104659-24-100255",
+            "accession_number": "0001104659-24-100255",
+            "publisher": "Dada Nexus Limited",
+            "document_type": "6-K",
+            "filing_date": "2024-09-16",
+            "reporting_period_end": "2024-09-16",
+            "event_date": "2024-09-16",
+            "content_class": "synthetic",
+            "url": "https://example.invalid/filing/0001104659-24-100255",
+            "retrieved_at": "2026-12-21"
+          }
+        ],
+        "raw_data": [
+          {
+            "source_id": "S01",
+            "accession_number": "0001193125-25-083473",
+            "extraction_method": "xbrl",
+            "metric": "Revenue",
+            "value": 123456789,
+            "unit": "CNY",
+            "event_date": null,
+            "error": null,
+            "fiscal_year_end": "2024-12-31"
+          },
+          {
+            "source_id": "html:0001193125-25-083473",
+            "accession_number": "0001193125-25-083473",
+            "extraction_method": "html-regex",
+            "metric": "jd_ownership_pct_of_dada",
+            "value": 61.0,
+            "unit": "percent",
+            "event_date": "2024-09",
+            "error": null,
+            "transaction_id": "walmart_dada_2024_09",
+            "excerpt": "[OWNERSHIP] Synthetic example of 61.0% ownership."
+          },
+          {
+            "source_id": "html:0001104659-24-100255",
+            "accession_number": "0001104659-24-100255",
+            "extraction_method": "html-regex",
+            "metric": "jd_ownership_pct_of_dada",
+            "value": 62.0,
+            "unit": "percent",
+            "event_date": "2024-09-16",
+            "error": null,
+            "transaction_id": "walmart_dada_2024_09",
+            "excerpt": "[OWNERSHIP] Synthetic example of 62.0% ownership."
+          }
+        ],
+        "verified_facts": [],
+        "contradictions": [
+          {
+            "metric": "jd_ownership_pct_of_dada",
+            "unit": "percent",
+            "values": [
+              61.0,
+              62.0
+            ],
+            "source_ids": [
+              "html:0001193125-25-083473",
+              "html:0001104659-24-100255"
+            ],
+            "synthetic": true,
+            "rule": "values differ by more than 0.5 percentage points",
+            "transaction_id": "walmart_dada_2024_09",
+            "event_dates": [
+              "2024-09",
+              "2024-09-16"
+            ]
+          }
+        ],
+        "risk_level": "high",
+        "flags": [
+          "Contradiction in jd_ownership_pct_of_dada: values [61.0, 62.0]"
+        ],
+        "evidence": {
+          "mode": "refresh",
+          "origin": "live",
+          "retrieved_at_utc": "2026-12-21T10:40:14+00:00",
+          "by_source": {
+            "S01": {
+              "origin": "live",
+              "retrieved_at_utc": "2026-12-21T10:40:14+00:00"
+            },
+            "html:0001193125-25-083473": {
+              "origin": "live",
+              "retrieved_at_utc": "2026-12-21T10:40:14+00:00"
+            },
+            "html:0001104659-24-100255": {
+              "origin": "live",
+              "retrieved_at_utc": "2026-12-21T10:40:14+00:00"
+            }
+          },
+          "coverage": {
+            "revenue_available": true,
+            "ownership_usable": 2
+          }
+        }
+      },
+      "expected": {
+        "provenance_display": "shared",
+        "warning_text": [],
+        "show_risk": true,
+        "ownership_agreements": 0,
+        "ownership_contradictions": 1,
+        "show_revenue": true
+      }
+    },
+    {
+      "name": "unsupported_company",
+      "report_input": {
+        "company": "Unsupported Demo",
+        "sources": [],
+        "raw_data": [],
+        "verified_facts": [],
+        "contradictions": [],
+        "risk_level": "low",
+        "flags": [],
+        "evidence": null
+      },
+      "expected": {
+        "provenance_display": "none",
+        "warning_text": [],
+        "show_risk": false,
+        "ownership_agreements": 0,
+        "ownership_contradictions": 0,
+        "show_revenue": false
+      }
+    },
+    {
+      "name": "legacy_flat_meta",
+      "report_input": {
+        "company": "JD.com, Inc.",
+        "sources": [
+          {
+            "source_id": "S01",
+            "origin_id": "edgar:20f:0001193125-25-083473",
+            "accession_number": "0001193125-25-083473",
+            "publisher": "JD.com, Inc.",
+            "document_type": "20-F",
+            "filing_date": "2025-04-17",
+            "reporting_period_end": "2024-12-31",
+            "event_date": null,
+            "content_class": "synthetic",
+            "url": "https://example.invalid/filing/0001193125-25-083473",
+            "retrieved_at": "2026-12-20"
+          }
+        ],
+        "raw_data": [
+          {
+            "source_id": "S01",
+            "accession_number": "0001193125-25-083473",
+            "extraction_method": "xbrl",
+            "metric": "Revenue",
+            "value": 123456789,
+            "unit": "CNY",
+            "event_date": null,
+            "error": null,
+            "fiscal_year_end": "2024-12-31"
+          }
+        ],
+        "verified_facts": [],
+        "contradictions": [],
+        "risk_level": "low",
+        "flags": [],
+        "evidence": {
+          "origin": "cache",
+          "retrieved_at_utc": "2026-12-20T08:00:00+00:00"
+        }
+      },
+      "expected": {
+        "provenance_display": "legacy",
+        "warning_text": [],
+        "show_risk": true,
+        "ownership_agreements": 0,
+        "ownership_contradictions": 0,
+        "show_revenue": true
+      }
+    }
+  ]
+}
