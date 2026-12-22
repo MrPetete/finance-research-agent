@@ -82,7 +82,9 @@ def test_report_with_no_contradictions():
     }
     result = generate_report(data)
     assert "## Contradictions" not in result
-    assert "low" in result
+    # H1: risk suppressed when no contradictions and verified_facts has no agreement flag
+    # (verified_facts without agreement means no real verification happened)
+    assert "low" not in result or "agreement" in result
 
 
 def test_synthetic_contradiction_is_labelled():
