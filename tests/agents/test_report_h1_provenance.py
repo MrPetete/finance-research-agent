@@ -42,7 +42,7 @@ def test_one_usable_ownership_incomplete_warning():
     assert "only one source available" in report.lower() or "verification incomplete" in report.lower()
     assert not expected["show_risk"]
     # Risk level should be suppressed
-    assert "risk level" not in report.lower() or "prototype" in report.lower()
+    assert "Evidence disagreement risk" not in report
 
 
 def test_revenue_only_ownership_unavailable():

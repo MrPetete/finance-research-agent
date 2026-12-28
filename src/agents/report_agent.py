@@ -1,6 +1,22 @@
 """Report Agent — synthesizes all findings into a cited markdown report."""
 
 
+RISK_LABEL = "Evidence disagreement risk"
+
+
+def metric_label(metric):
+    return {
+        "jd_ownership_pct_of_dada": "JD's ownership of Dada",
+        "subsidiary_ownership": "Subsidiary ownership",
+    }.get(metric, metric)
+
+
+def format_values(unit, values):
+    if unit == "percent":
+        return ", ".join(f"{value:,}%" for value in values)
+    return f"{unit} {', '.join(f'{value:,}' for value in values)}".strip()
+
+
 def generate_report(data: dict) -> str:
     """Generate a markdown report with usable filing evidence and citations.
     
@@ -30,6 +46,8 @@ def generate_report(data: dict) -> str:
             continue
         metric = point.get("metric", "Reported figure")
         period_label = "fiscal year ended" if point.get("fiscal_year_end") else "event date"
+        if source.get("document_type") == "6-K" and metric == "jd_ownership_pct_of_dada":
+            period_label = "announcement date"
         sample_label = " (synthetic)" if source.get("content_class") == "synthetic" else ""
         citation = " · ".join(
             value
@@ -39,7 +57,7 @@ def generate_report(data: dict) -> str:
         if source.get("filing_date"):
             citation += f" · filed {source['filing_date']}"
         report.append(
-            f"- **{metric}: {point['unit']} {point['value']:,}** "
+            f"- **{metric_label(metric)}: {format_values(point['unit'], [point['value']])}** "
             f"({period_label} {period}){sample_label}  \n"
             f"  [{citation}]({source['url']})"
         )
@@ -64,7 +82,7 @@ def generate_report(data: dict) -> str:
                 date_str = f"({period})"
             
             report.append(
-                f"- **{metric}** {date_str}: {unit} {', '.join(str(v) for v in values)} "
+                f"- **{metric_label(metric)}** {date_str}: {format_values(unit, values)} "
                 f"from sources {', '.join(source_ids)}  \n"
                 f"  Rule: {rule}" + ("  \n  *Synthetic test data, not a real finding.*" if c.get("synthetic") else "")
             )
@@ -87,13 +105,16 @@ def generate_report(data: dict) -> str:
             # Hans Dec 16: transaction-based groups show each date with its source
             if vf.get("transaction_id"):
                 event_dates = vf.get("event_dates", [])
-                report.append(f"- **{metric}**: {unit} {', '.join(str(v) for v in values)} — {label}")
+                figures = format_values(unit, values[:1] if len(set(values)) == 1 else values)
+                report.append(f"- **{metric_label(metric)}**: {figures} — {label}")
                 for sid, edate in zip(source_ids, event_dates):
                     s = sources.get(sid)
                     if s:
                         c = " · ".join(v for k in ("publisher", "document_type") if (v := s.get(k)))
                         # Hans: add "(announcement)" to 6-K dates
-                        if s.get("document_type") == "6-K":
+                        if not edate:
+                            edate = "date unavailable"
+                        elif s.get("document_type") == "6-K":
                             edate += " (announcement)"
                         # Hans issue 2: retain filing links
                         report.append(f"  - [{c}]({s['url']}) — {edate}")
@@ -109,7 +130,7 @@ def generate_report(data: dict) -> str:
                             c += f" · filed {s['filing_date']}"
                         citations.append(f"[{c}]({s['url']})")
                 report.append(
-                    f"- **{metric}** ({period}): {unit} {', '.join(str(v) for v in values)} — {label}  \n"
+                    f"- **{metric_label(metric)}** ({period}): {format_values(unit, values)} — {label}  \n"
                     + "".join(f"  {cit}  \n" for cit in citations)
                 )
     
@@ -162,8 +183,8 @@ def generate_report(data: dict) -> str:
                             if metrics:
                                 metric = metrics[0]
                                 # Friendly label for ownership
-                                metric_label = "Ownership" if "ownership" in metric.lower() else metric
-                                name = f"{name} ({metric_label})"
+                                short_label = "Ownership" if "ownership" in metric.lower() else metric
+                                name = f"{name} ({short_label})"
                         
                         report.append(f"- {name}: {label}, retrieved {meta['retrieved_at_utc']}")
             else:
@@ -184,21 +205,7 @@ def generate_report(data: dict) -> str:
                 report.append("⚠️ Evidence unavailable.")
             elif not revenue_available and ownership_usable > 0:
                 report.append("⚠️ Revenue unavailable.")
-            
-            # Risk suppression: omit risk when no verification happened
-            vf = data.get("verified_facts") or []
-            con = data.get("contradictions") or []
-            if vf or con:
-                report.append(f"**Prototype risk level:** {risk_level}")
-        elif evidence is None:
-            # Unsupported company: no provenance, no warnings, no risk
-            pass
-        else:
-            # Fallback: empty dict or old tests without evidence
-            # Show risk if there are verified_facts or contradictions
-            vf = data.get("verified_facts") or []
-            con = data.get("contradictions") or []
-            if vf or con:
-                report.append(f"**Prototype risk level:** {risk_level}")
-    report.append("*Full report coming in Week 2.*")
+
+        if evidence is not None and (verified_facts or contradictions):
+            report.append(f"**{RISK_LABEL}:** {risk_level.title()}")
     return "\n\n".join(report) + "\n"

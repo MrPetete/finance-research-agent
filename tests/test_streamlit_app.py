@@ -56,12 +56,12 @@ def test_company_lookup_and_sourced_sample(monkeypatch, company):
     app.text_input[0].set_value("Test Corp")
     app.button[0].click().run()
     assert "No evidence found" in app.markdown[0].value
-    assert "risk level" not in app.markdown[0].value.lower()
+    assert "risk" not in app.markdown[0].value.lower()
 
     app.text_input[0].set_value("JD.com, Inc")
     app.button[0].click().run()
     assert "No evidence found" in app.markdown[0].value
-    assert "risk level" not in app.markdown[0].value.lower()
+    assert "risk" not in app.markdown[0].value.lower()
 
     app.text_input[0].set_value(company)
     app.button[0].click().run()
@@ -75,8 +75,10 @@ def test_company_lookup_and_sourced_sample(monkeypatch, company):
     assert "(synthetic)" in report
     assert "cached (SEC EDGAR)" in report
     assert "2026-12-11T19:04:49+00:00" in report
-    # H1: revenue-only cache shows "Evidence unavailable" and suppresses risk
-    assert "Evidence unavailable" in report or "Prototype risk level" in report
+    assert "JD's ownership of Dada: 61.5%" in report
+    assert "jd_ownership_pct_of_dada" not in report and "percent 61.5" not in report
+    assert "Week 2" not in report and "**Evidence disagreement risk:** Low" in report
+    assert "2024-09-16 (announcement)" in report
 
     def missing_contact(company):
         raise SecUserAgentError()
@@ -110,7 +112,7 @@ def test_compares_sources_and_visualizes_risk(monkeypatch, conflicting_research,
 
     assert not app.exception
     assert [(metric.label, metric.value) for metric in app.metric] == [
-        ("Prototype risk level", "High"),
+        ("Evidence disagreement risk", "High"),
         ("S01 · Example source A", "100 CNY"),
         ("S02 · Example source B", "125 CNY"),
     ]
@@ -121,3 +123,26 @@ def test_compares_sources_and_visualizes_risk(monkeypatch, conflicting_research,
     assert "Includes synthetic test evidence." in [caption.value for caption in app.caption]
     if transaction:
         assert "date unavailable" in app.markdown[0].value
+
+
+def test_offline_contradiction_example(monkeypatch):
+    def no_research(*args, **kwargs):
+        pytest.fail("The example must not call a collector")
+
+    monkeypatch.setattr(orchestrator, "run_research_with_meta", no_research)
+    path = Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py"
+    app = AppTest.from_file(str(path)).run()
+    app.text_input[0].set_value("JD")
+    next(b for b in app.button if b.label == "View contradiction example").click().run()
+    assert not app.exception and not app.error
+    assert "Synthetic" in app.warning[0].value and "W3-29" in app.warning[0].value
+    assert [(m.label, m.value) for m in app.metric] == [
+        ("Evidence disagreement risk", "High"), ("Source A", "34%"), ("Source B", "36%")
+    ]
+    assert "Subsidiary ownership" in app.expander[0].label
+    captions = " ".join(c.value for c in app.caption)
+    assert "2 percentage points" in captions and "0.5 percentage points" in captions
+    assert "2025-06-10" in captions and "2025-06" in [c.value for c in app.caption]
+    assert not app.get("link_button")
+    app.button[1].click().run()
+    assert not app.warning and not app.expander and app.metric[0].label == "Net revenue"

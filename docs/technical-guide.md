@@ -37,10 +37,14 @@ Enter **JD** and click **Analyze**. `JD.com` and `JD.com, Inc.` also work, ignor
 |---|---|
 | Revenue | CNY 1,158,819,000,000 for the year ended 2024-12-31 |
 | Ownership | JD 20-F: 63.2% (September 2024); Dada 6-K: 63.2% (September 16 announcement) |
-| Verification | One exact agreement, zero conflicts, low prototype risk |
+| Verification | One exact agreement, zero conflicts, low evidence disagreement risk |
 | Sources | Three filing links; cached origin and original UTC retrieval time, shared if identical |
 
-A matching pair does not trigger the conflict panel. To demonstrate a disagreement, use a clearly labeled synthetic example such as W3-29, never an altered JD filing:
+**View contradiction example** runs W3-29 separately from the lookup, even if JD is still in the input. It reads the bundled [benchmark](../benchmarks/verification_v1.json), not the expected label, and calls the verifier and risk agent without contacting the SEC or an LLM. No warmed cache is needed for this button.
+
+For the recording, keep the synthetic warning visible. Point out Source A (34%) and Source B (36%): the 2 percentage point difference exceeds the 0.5 point tolerance. One comparison is flagged out of one, so disagreement risk is High. These are invented figures, not a claim about JD. Click **Analyze** with JD to return to the real agreement.
+
+To reproduce just the verification step in a terminal:
 
 ```bash
 python -c 'import json; from src.agents.verification_agent import run_verification; cases=json.load(open("benchmarks/verification_v1.json",encoding="utf-8")); c=next(c for c in cases if c["id"]=="W3-29"); print(c["id"],run_verification(c["input"]))'

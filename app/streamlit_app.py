@@ -1,38 +1,51 @@
 """Streamlit company lookup and research report."""
 
+import json
 import logging
+from pathlib import Path
 
 import streamlit as st
 
-from src.agents.report_agent import generate_report
+from src.agents.report_agent import RISK_LABEL, generate_report, metric_label
+from src.agents.risk_agent import run_risk_analysis
+from src.agents.verification_agent import run_verification
 from src.orchestrator import analyze_company
 from src.tools.sec_ua import SecUserAgentError
 
 
 st.set_page_config(page_title="Finance Research Agent")
 st.title("Finance Research Agent")
-st.caption("Look up a company by name or ticker.")
+st.caption("Enter JD for the filing report, or choose an example below.")
 
 
-def show_comparisons(analysis):
+def show_comparisons(analysis, *, example=False):
     contradictions = analysis["contradictions"]
     total = len(contradictions) + len(analysis["verified_facts"])
     if not total:
         st.caption("No comparable figures from distinct sources.")
         return
 
-    st.metric("Prototype risk level", analysis["risk_level"].title())
+    st.metric(RISK_LABEL, analysis["risk_level"].title())
+    if not example:
+        st.caption("This measures how often sources disagree, not investment risk.")
     st.progress(len(contradictions) / total, text=f"{len(contradictions)} of {total} comparisons flagged")
     if not contradictions:
         return
 
     sources = {source["source_id"]: source for source in analysis["sources"]}
-    st.subheader("Compare conflicting figures")
+    if not example:
+        st.subheader("Compare conflicting figures")
     for conflict in contradictions:
         context = conflict.get("transaction_id") or conflict["period"]
-        with st.expander(f"{conflict['metric']} · {context}", expanded=True):
-            st.caption(f"Flagged because {conflict['rule']}.")
-            if conflict["synthetic"]:
+        title = metric_label(conflict["metric"])
+        with st.expander(title if example else f"{title} · {context}", expanded=True):
+            values = conflict["values"]
+            if conflict["unit"] == "percent":
+                gap = max(values) - min(values)
+                st.caption(f"Difference: {gap:g} percentage points. Flagged because {conflict['rule']}.")
+            else:
+                st.caption(f"Flagged because {conflict['rule']}.")
+            if conflict["synthetic"] and not example:
                 st.caption("Includes synthetic test evidence.")
             dates = conflict.get("event_dates", [conflict.get("period")] * len(conflict["values"]))
             columns = st.columns(2)
@@ -42,7 +55,10 @@ def show_comparisons(analysis):
                 source = sources.get(source_id, {})
                 column = columns[index % 2]
                 label = " · ".join(filter(None, (source_id, source.get("publisher"), source.get("document_type"))))
-                column.metric(label or "Unknown source", f"{value:,} {conflict['unit']}")
+                if label == source_id:
+                    label = f"Source {source_id}"
+                figure = f"{value:,}%" if conflict["unit"] == "percent" else f"{value:,} {conflict['unit']}"
+                column.metric(label or "Unknown source", figure)
                 if date:
                     column.caption(date)
                 url = source.get("url") or ""
@@ -52,10 +68,27 @@ def show_comparisons(analysis):
 
 with st.form("company_lookup"):
     company = st.text_input("Company name or ticker", placeholder="JD.com or JD")
-    submitted = st.form_submit_button("Analyze", type="primary")
-    show_sample = st.form_submit_button("View JD.com sample")
+    lookup, sample, example = st.columns([1, 1.5, 2])
+    submitted = lookup.form_submit_button("Analyze", type="primary")
+    show_sample = sample.form_submit_button("View JD.com sample")
+    show_example = example.form_submit_button("View contradiction example")
 
-if show_sample:
+if show_example:
+    path = Path(__file__).resolve().parents[1] / "benchmarks" / "verification_v1.json"
+    try:
+        cases = json.loads(path.read_text(encoding="utf-8"))
+        data = next(case["input"] for case in cases if case["id"] == "W3-29")
+        if not all(s["content_class"] == "synthetic" for s in data["sources"]):
+            raise ValueError("Expected synthetic sources")
+        verified = run_verification(data)
+        risks = run_risk_analysis(verified)
+    except (OSError, ValueError, KeyError, TypeError, StopIteration):
+        st.error("Example unavailable. Check that benchmarks/verification_v1.json contains W3-29.")
+    else:
+        st.warning("Synthetic example W3-29: two invented sources report different stakes in the same acquisition.")
+        show_comparisons({**data, **verified, **risks}, example=True)
+        st.caption("The flag measures disagreement, not investment risk. Check both sources before using either figure.")
+elif show_sample:
     st.header("JD.com, Inc.")
     st.caption("Sample report · Historical filing · Fiscal year ended December 31, 2025")
     st.metric("Net revenue", "CNY 1,309.085 billion")
