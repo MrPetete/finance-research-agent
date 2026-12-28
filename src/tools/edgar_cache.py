@@ -4,7 +4,7 @@ The cached result keeps the approved company/sources/raw_data shape untouched, i
 original source URLs, accession numbers and retrieved_at. Provenance of *this call* (live vs
 cache, original fetch time) is returned separately as `meta`, never inside the result.
 """
-import hashlib, json, math, os, tempfile
+import hashlib, json, math, os, re, tempfile
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlparse
@@ -65,6 +65,23 @@ def _valid_result(r, key):
     s, d = r["sources"][0], r["raw_data"][0]
     v, url = d.get("value"), s.get("url")
     u = urlparse(url) if isinstance(url, str) else None
+    start = edgar_collector._jd_window_start(key["cik_int"], key["tag"], key["unit"],
+                                            key["fiscal_year_end"], key.get("metric"))
+    if start:
+        acc = s.get("accession_number")
+        form = d.get("form")
+        if not (_nonblank(acc) and re.fullmatch(r"[0-9]{10}-[0-9]{2}-[0-9]{6}", acc)
+                and form in ("20-F", "20-F/A") and s.get("document_type") == form
+                and s.get("origin_id") == "edgar:" + form.lower().replace("-", "") + ":" + acc
+                and d.get("fiscal_year_start") == start and s.get("reporting_period_end") == key["fiscal_year_end"]
+                and s.get("currency") == key["unit"] and d.get("metric") == "Revenue"
+                and s.get("source_id") == "S01" and d.get("transaction_id") is None
+                and d.get("filed") == s.get("filing_date") and d.get("extraction_method") == "xbrl"):
+            return False
+        base = "https://www.sec.gov/Archives/edgar/data/1549802/" + acc.replace("-", "") + "/"
+        if not (isinstance(url, str) and url.startswith(base)
+                and re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*\.html?", url[len(base):])):
+            return False
     return (r["company"] == key["company_name"] and s.get("cik") == str(key["cik_int"])
             and s.get("content_class") == key["content_class"] and d.get("unit") == key["unit"]
             and d.get("fiscal_year_end") == key["fiscal_year_end"] and d.get("xbrl_tag") == key["tag"]

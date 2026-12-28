@@ -105,6 +105,33 @@ def find_filing(submissions, accn):
     return None
 
 
+def _jd_window_start(cik_int, tag, unit, fiscal_year_end, metric):
+    # Only the named JD research path has a reviewed Jan-Dec duration.
+    if (cik_int == 1549802 and tag == "RevenueFromContractWithCustomerExcludingAssessedTax"
+            and unit == "CNY" and metric == "Revenue"
+            and fiscal_year_end in ("2024-12-31", "2025-12-31")):
+        return fiscal_year_end[:4] + "-01-01"
+    return None
+
+
+def _jd_revenue(facts, subs, tag, unit, start, end):
+    rows = facts.get("facts", {}).get("us-gaap", {}).get(tag, {}).get("units", {}).get(unit, [])
+    matches = [r for r in rows if r.get("start") == start and r.get("end") == end
+               and r.get("form") in ("20-F", "20-F/A") and r.get("fp") == "FY"]
+    if not matches:
+        raise KeyError("No exact JD annual duration")
+    winner = max(matches, key=lambda r: r.get("filed", ""))
+    tied = [r for r in matches if r.get("filed") == winner.get("filed")]
+    if any(any(r.get(k) != winner.get(k) for k in ("accn", "form", "val")) for r in tied):
+        raise KeyError("Ambiguous JD annual facts")
+    filing = find_filing(subs, winner["accn"])
+    # The filing's report period may differ from the comparative observation.
+    if filing and (filing["form"] != winner["form"] or filing["filed"] != winner["filed"]
+                   or not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*\.html?", filing["doc"] or "")):
+        raise KeyError("Inconsistent JD filing identity")
+    return winner
+
+
 def build_result(company_name, cik_int, tag, unit, fiscal_year_end, metric=None, content_class="real"):
     """
     Full pipeline: fetch submissions + companyfacts, extract one XBRL value.
@@ -158,7 +185,9 @@ def build_result(company_name, cik_int, tag, unit, fiscal_year_end, metric=None,
         "label": label,
     }
     try:
-        entry = xbrl_annual_value(facts, tag, unit, fiscal_year_end)
+        start = _jd_window_start(cik_int, tag, unit, fiscal_year_end, metric)
+        entry = (_jd_revenue(facts, subs, tag, unit, start, fiscal_year_end) if start
+                 else xbrl_annual_value(facts, tag, unit, fiscal_year_end))
     except KeyError as e:
         raw["error"] = f"no_xbrl_value: {e.args[0]}"
         return {"company": company_name, "sources": [source], "raw_data": [raw]}
