@@ -49,7 +49,12 @@ def test_recorded_spelling_and_comparatives(tmp_path, monkeypatch):
             decision, (result, cached) = replay(d, q, allow_candidates=True, content_class="synthetic")
             assert decision.status == "candidate_only" and result == fresh
             assert cached["origin"] == "cache" and cached["retrieved_at_utc"] == meta["retrieved_at_utc"]
-            assert fr.revenue_only(q, mode="offline", content_class="synthetic")[0] == fresh
+            if q == SHORT:
+                for hint in (None, "BABAF", "BBAAY", "Alibaba"):
+                    assert fr.revenue_only(q, hint, mode="offline", content_class="synthetic")[1] is None
+                assert fr.revenue_only(q, "BABA", mode="offline", content_class="synthetic")[0] == fresh
+            else:
+                assert fr.revenue_only(q, mode="offline", content_class="synthetic")[0] == fresh
 
 
 @pytest.mark.parametrize("case", ["sub_name", "facts_name", "sub_cik", "facts_cik", "only_later",

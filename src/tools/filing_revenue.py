@@ -172,8 +172,13 @@ def collect(p, *, mode="offline", content_class="real"):
 
 def revenue_only(company, ticker=None, mode=None, *, content_class="real"):
     """Return the existing (research, provenance) tuple. No ownership or JD fallback."""
-    p = ALIASES.get(company.strip().casefold())
-    if p is None or (ticker and ALIASES.get(ticker.strip().casefold()) != p):
+    query = company.strip().casefold()
+    p = ALIASES.get(query)
+    # This lower-level entry has no directory. Never infer a listing from the shared SEC name.
+    hint = ticker.strip().upper() if isinstance(ticker, str) else None
+    expected = {ALIBABA: "BABA", BAIDU: "BIDU"}.get(p)
+    if (p is None or (ticker is not None and hint != expected)
+            or (query == "alibaba group holding ltd" and hint != "BABA")):
         return {"company": company, "sources": [], "raw_data": []}, None
     selected = "offline" if mode is None else mode
     _require(selected in ("auto", "offline", "refresh"), "invalid mode")

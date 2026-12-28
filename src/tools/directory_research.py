@@ -32,7 +32,8 @@ def identify(directory: CompanyDirectory, company, ticker=None):
         return Lookup(found, found.status)
     if ticker is not None:
         hint = directory.resolve_ticker(ticker)
-        if hint.cik != found.cik:
+        candidates = {r.ticker for r in found.listings}
+        if hint.cik != found.cik or candidates.isdisjoint(r.ticker for r in hint.listings):
             return Lookup(found, "identity_conflict")
         found = hint
     symbols = {r.ticker for r in found.listings}

@@ -1,4 +1,4 @@
-"""Offline review adapter for the seven-patch candidate. Never registered with the app.
+"""Offline review adapter for validated annual revenue. Never registered with the app.
 
 The coordinator must first verify the original seal, Git pins and replay. This
 module cross-checks evidence, but does not authenticate a caller's summary.
@@ -83,6 +83,8 @@ def preview(directory, company, ticker=None, *, summary=None, content_class="rea
                   ownership_comparison_supported=plan.ticker == "JD", analysis_supported=False)
     result = dict(company=name or company, sources=[], raw_data=[])
     view = dict(lookup=lookup, result=result, meta=None)
+    if ok:
+        lookup["analysis_status"] = "pending_validation" if plan.ticker in PROFILES else "unsupported"
     if plan.ticker not in PROFILES:
         return view
     controls = _reviewed(summary, directory, plan.ticker, content_class)
@@ -114,6 +116,8 @@ def preview(directory, company, ticker=None, *, summary=None, content_class="rea
     stamps = {m["retrieved_at_utc"] for m in by_source.values()}
     coverage = dict(revenue_available=bool(lookup["revenue_period_ends"]), ownership_usable=len(origins))
     lookup["analysis_supported"] = bool(by_source)
+    if by_source:
+        lookup["analysis_status"] = "available"
     view["meta"] = dict(mode="offline", origin="cache" if by_source else None, by_source=by_source,
                         retrieved_at_utc=next(iter(stamps)) if len(stamps) == 1 else None, coverage=coverage)
     return view
