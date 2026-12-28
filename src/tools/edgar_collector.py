@@ -3,6 +3,7 @@ Minimal EDGAR collector for Finance Research Agent PoC.
 Returns company/sources/raw_data compatible with Pete's run_research() interface.
 No paid APIs, no scraping, no hardcoded expected values.
 """
+import math
 import json, gzip, time, re, urllib.request, urllib.error, ssl
 from datetime import date
 
@@ -114,19 +115,52 @@ def _jd_window_start(cik_int, tag, unit, fiscal_year_end, metric):
     return None
 
 
+def _jd_name(name):
+    return isinstance(name, str) and re.sub(r"[\s.,]", "", name).casefold() == "jdcominc"
+
+
+def _jd_date(value):
+    try:
+        return isinstance(value, str) and date.fromisoformat(value).isoformat() == value
+    except ValueError:
+        return False
+
+
 def _jd_revenue(facts, subs, tag, unit, start, end):
-    rows = facts.get("facts", {}).get("us-gaap", {}).get(tag, {}).get("units", {}).get(unit, [])
+    # The requested CIK alone does not establish whose responses we received.
+    for payload in (subs, facts):
+        cik = str(payload.get("cik", ""))
+        if not re.fullmatch(r"[0-9]{1,10}", cik) or int(cik) != 1549802:
+            raise KeyError("JD issuer identifier mismatch")
+    if not _jd_name(subs.get("name")) or not _jd_name(facts.get("entityName")):
+        raise KeyError("JD issuer name mismatch")
+    rows = facts["facts"]["us-gaap"][tag]["units"][unit]
     matches = [r for r in rows if r.get("start") == start and r.get("end") == end
                and r.get("form") in ("20-F", "20-F/A") and r.get("fp") == "FY"]
     if not matches:
         raise KeyError("No exact JD annual duration")
-    winner = max(matches, key=lambda r: r.get("filed", ""))
-    tied = [r for r in matches if r.get("filed") == winner.get("filed")]
-    if any(any(r.get(k) != winner.get(k) for k in ("accn", "form", "val")) for r in tied):
-        raise KeyError("Ambiguous JD annual facts")
-    filing = find_filing(subs, winner["accn"])
-    # The filing's report period may differ from the comparative observation.
+    if any(not _jd_date(r.get("filed")) or r["filed"] < end for r in matches):
+        raise KeyError("Invalid JD filing date")
+    winner = max(matches, key=lambda r: r["filed"])
+    for row in matches:
+        if row["filed"] != winner["filed"]:
+            continue
+        val = row.get("val")
+        if type(val) not in (int, float) or not math.isfinite(val) or val <= 0:
+            raise KeyError("Invalid JD annual revenue")
+        if any(row[k] != winner[k] for k in ("accn", "form", "val")):
+            raise KeyError("Ambiguous JD annual facts")
+    acc = winner["accn"]
+    recent = subs["filings"]["recent"]
+    if not isinstance(acc, str) or not re.fullmatch(r"[0-9]{10}-[0-9]{2}-[0-9]{6}", acc):
+        raise KeyError("Invalid JD accession")
+    numbers = recent["accessionNumber"]
+    if not isinstance(numbers, list) or numbers.count(acc) > 1:
+        raise KeyError("Invalid JD filing list")
+    filing = find_filing(subs, acc)
+    # A later annual report may include an earlier comparative observation.
     if filing and (filing["form"] != winner["form"] or filing["filed"] != winner["filed"]
+                   or not _jd_date(filing["period"]) or not end <= filing["period"] <= winner["filed"]
                    or not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*\.html?", filing["doc"] or "")):
         raise KeyError("Inconsistent JD filing identity")
     return winner
@@ -146,7 +180,10 @@ def build_result(company_name, cik_int, tag, unit, fiscal_year_end, metric=None,
         raise ValueError(f"No logical metric name for tag {tag}; pass metric=")
     subs = get_submissions(cik_int)
     facts = get_companyfacts(cik_int)
-    label = facts.get("facts", {}).get("us-gaap", {}).get(tag, {}).get("label")
+    start = _jd_window_start(cik_int, tag, unit, fiscal_year_end, metric)
+    if start:
+        subs = subs if isinstance(subs, dict) else {}
+        facts = facts if isinstance(facts, dict) else {}
     # currency only for monetary units (ISO 4217-style code); not shares/pure
     currency = unit if re.fullmatch(r"[A-Z]{3}", unit) else None
     browse = f"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={cik_int:010d}&type=20-F"
@@ -182,12 +219,19 @@ def build_result(company_name, cik_int, tag, unit, fiscal_year_end, metric=None,
         "unit": unit,
         "event_date": None,
         "error": None,
-        "label": label,
+        "label": None,
     }
     try:
-        start = _jd_window_start(cik_int, tag, unit, fiscal_year_end, metric)
+        raw["label"] = facts.get("facts", {}).get("us-gaap", {}).get(tag, {}).get("label")
+        if start and not _jd_name(company_name):
+            raise KeyError("JD request name mismatch")
         entry = (_jd_revenue(facts, subs, tag, unit, start, fiscal_year_end) if start
                  else xbrl_annual_value(facts, tag, unit, fiscal_year_end))
+    except (AttributeError, IndexError, TypeError, OverflowError) as exc:
+        if not start:
+            raise
+        raw["error"] = f"no_xbrl_value: malformed JD filing ({type(exc).__name__})"
+        return {"company": company_name, "sources": [source], "raw_data": [raw]}
     except KeyError as e:
         raw["error"] = f"no_xbrl_value: {e.args[0]}"
         return {"company": company_name, "sources": [source], "raw_data": [raw]}
