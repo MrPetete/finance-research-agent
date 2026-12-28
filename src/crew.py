@@ -42,7 +42,7 @@ def run_crew_state(company: str, ticker: str = None) -> dict:
         return state["report"]
 
     llm = LLM(model=settings.model_fast, api_key=settings.llm_api_key,
-              base_url=settings.llm_base_url, temperature=0)
+              base_url=settings.llm_base_url)
 
     steps = [
         ("Research Analyst", "collect the data", collect),
