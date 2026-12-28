@@ -11,6 +11,7 @@ import re
 
 from src.tools import edgar_cache as cache, edgar_collector as edgar
 from src.tools.sec_ua import check_content_class
+from src.tools.company_directory import BABA_NAMES, baba_registrant
 
 CONCEPTS = ("RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues", "SalesRevenueNet")
 PUBLISHER = "U.S. Securities and Exchange Commission / EDGAR"
@@ -42,7 +43,7 @@ BAIDU = Filing("Baidu, Inc.", 1329099, "2025-01-01", "2025-12-31",
 JD24, JD25 = (Filing("JD.com, Inc.", 1549802, f"{year}-01-01", f"{year}-12-31",
                       "2025-12-31", "0001193125-26-157870", "2026-04-16", "d53690d20f.htm")
               for year in (2024, 2025))
-ALIASES = {"alibaba": ALIBABA, "baba": ALIBABA, ALIBABA.name.casefold(): ALIBABA,
+ALIASES = {"alibaba": ALIBABA, "baba": ALIBABA, **{name.casefold(): ALIBABA for name in BABA_NAMES},
            "baidu": BAIDU, "bidu": BAIDU, BAIDU.name.casefold(): BAIDU}
 
 
@@ -63,7 +64,10 @@ def _match(p, submissions, facts):
     for payload, key in ((submissions, "name"), (facts, "entityName")):
         cik = str(payload.get("cik", ""))
         _require(re.fullmatch("[0-9]{1,10}", cik) and int(cik) == p.cik, "issuer CIK")
-        _require(_name(payload.get(key)) == _name(p.name), "registrant name")
+        if p == ALIBABA:
+            _require(baba_registrant(payload.get(key)), "registrant name")
+        else:
+            _require(_name(payload.get(key)) == _name(p.name), "registrant name")
     recent = submissions["filings"]["recent"]
     _require(recent["accessionNumber"].count(p.accession) == 1, "missing or duplicate submission")
     _require(edgar.find_filing(submissions, p.accession) ==

@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 import re
 
-from src.tools.company_directory import CompanyDirectory, Match
+from src.tools.company_directory import CompanyDirectory, Match, baba_registrant
 
 
 @dataclass(frozen=True)
@@ -15,7 +15,7 @@ class Lookup:
 # This eligibility list controls analysis only. The directory can identify any listing.
 _WINDOWS = {
     "JD": ("0001549802", "jdcominc"),
-    "BABA": ("0001577552", "alibabagroupholdinglimited"),
+    "BABA": ("0001577552", None),
     "BIDU": ("0001329099", "baiduinc"),
 }
 
@@ -44,8 +44,13 @@ def identify(directory: CompanyDirectory, company, ticker=None):
     symbol, = known
     exact = directory.resolve_ticker(symbol)
     expected_cik, title = _WINDOWS[symbol]
+    def matches(name):
+        if symbol == "BABA":
+            return baba_registrant(name)
+        return _legal_name(name) == title
+
     if (exact.cik != expected_cik or found.cik != expected_cik
-            or any(_legal_name(row.name) != title for row in exact.listings)):
+            or any(not matches(row.name) for row in exact.listings)):
         return Lookup(found, "identity_conflict")
     return Lookup(found, "jd_offline" if symbol == "JD" else "candidate_only", symbol)
 

@@ -43,9 +43,18 @@ _EXAMPLES = (
     ("AAPL", 320193, "Apple Inc."),
     ("MSFT", 789019, "Microsoft Corporation"),
 )
+# Exact SEC directory spelling and the existing application display name.
+# Scope the alias to a single issuer. Never expand corporate suffixes globally.
+BABA_NAMES = ("Alibaba Group Holding Limited", "Alibaba Group Holding Ltd")
+
+
+def baba_registrant(name):
+    return isinstance(name, str) and name.strip().casefold() in {n.casefold() for n in BABA_NAMES}
+
+
 # A short name is eligible only when its ticker and CIK agree in this snapshot.
 _ALIASES = {
-    ("BABA", "0001577552"): ("Alibaba",),
+    ("BABA", "0001577552"): ("Alibaba", *BABA_NAMES),
     ("BIDU", "0001329099"): ("Baidu",),
     ("JD", "0001549802"): ("JD.com",),
     ("AAPL", "0000320193"): ("Apple",),
