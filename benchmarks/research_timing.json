@@ -1,0 +1,49 @@
+{
+  "date": "2026-12-28",
+  "base": "8ee4324 + local removal of temperature override",
+  "company": "JD.com, Inc.",
+  "python": "3.13.2",
+  "direct_pipeline": {
+    "refresh": {
+      "seconds": [
+        4.047862900000837,
+        2.262276199999178,
+        2.3058169999985694
+      ],
+      "median_s": 2.3058169999985694,
+      "mean_s": 2.8719853666661947
+    },
+    "offline": {
+      "seconds": [
+        0.020183700000416138,
+        0.0010901999994530343,
+        0.0014565000001312,
+        0.0009152000002359273,
+        0.0011384999997972045,
+        0.02338659999986703,
+        0.0011895000006916234,
+        0.0017389999993611127,
+        0.0011677000002237037,
+        0.001006000000415952,
+        0.019790600001215353,
+        0.0008826999983284622,
+        0.0009711999991850462,
+        0.0014336000003822846,
+        0.0008464999991701916
+      ],
+      "median_s": 0.0011677000002237037,
+      "mean_s": 0.005146499999924951
+    }
+  },
+  "crew": {
+    "model": "anthropic/claude-haiku-5-5",
+    "crewai": "1.14.4",
+    "mode": "refresh",
+    "origin": "live",
+    "seconds": [
+      24.72
+    ]
+  },
+  "target_s": 300,
+  "scope": "From call to Markdown, excluding imports, process startup and browser. Direct timings exclude LLM. Crew time includes live model and SEC retrieval."
+}

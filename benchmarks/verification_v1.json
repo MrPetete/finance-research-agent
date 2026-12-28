@@ -1,0 +1,1125 @@
+[
+  {
+    "id": "W3-01",
+    "category": "exact",
+    "expected": "agreement",
+    "reason": "Same annual revenue.",
+    "input": {
+      "company": "Example Holdings (synthetic)",
+      "sources": [
+        {
+          "source_id": "A",
+          "origin_id": "fixture:A",
+          "content_class": "synthetic"
+        },
+        {
+          "source_id": "B",
+          "origin_id": "fixture:B",
+          "content_class": "synthetic"
+        }
+      ],
+      "raw_data": [
+        {
+          "source_id": "A",
+          "metric": "Revenue",
+          "unit": "CNY",
+          "value": 840000,
+          "fiscal_year_end": "2025-12-31"
+        },
+        {
+          "source_id": "B",
+          "metric": "Revenue",
+          "unit": "CNY",
+          "value": 840000,
+          "fiscal_year_end": "2025-12-31"
+        }
+      ]
+    }
+  },
+  {
+    "id": "W3-02",
+    "category": "exact",
+    "expected": "agreement",
+    "reason": "Same cash balance in USD.",
+    "input": {
+      "company": "Example Holdings (synthetic)",
+      "sources": [
+        {
+          "source_id": "A",
+          "origin_id": "fixture:A",
+          "content_class": "synthetic"
+        },
+        {
+          "source_id": "B",
+          "origin_id": "fixture:B",
+          "content_class": "synthetic"
+        }
+      ],
+      "raw_data": [
+        {
+          "source_id": "A",
+          "metric": "Cash",
+          "unit": "USD",
+          "value": 24150,
+          "fiscal_year_end": "2025-12-31"
+        },
+        {
+          "source_id": "B",
+          "metric": "Cash",
+          "unit": "USD",
+          "value": 24150,
+          "fiscal_year_end": "2025-12-31"
+        }
+      ]
+    }
+  },
+  {
+    "id": "W3-03",
+    "category": "exact",
+    "expected": "agreement",
+    "reason": "Same stake on the same date.",
+    "input": {
+      "company": "Example Holdings (synthetic)",
+      "sources": [
+        {
+          "source_id": "A",
+          "origin_id": "fixture:A",
+          "content_class": "synthetic"
+        },
+        {
+          "source_id": "B",
+          "origin_id": "fixture:B",
+          "content_class": "synthetic"
+        }
+      ],
+      "raw_data": [
+        {
+          "source_id": "A",
+          "metric": "subsidiary_ownership",
+          "unit": "percent",
+          "value": 42.7,
+          "event_date": "2025-06-10"
+        },
+        {
+          "source_id": "B",
+          "metric": "subsidiary_ownership",
+          "unit": "percent",
+          "value": 42.7,
+          "event_date": "2025-06-10"
+        }
+      ]
+    }
+  },
+  {
+    "id": "W3-04",
+    "category": "exact",
+    "expected": "agreement",
+    "reason": "Both report a complete exit.",
+    "input": {
+      "company": "Example Holdings (synthetic)",
+      "sources": [
+        {
+          "source_id": "A",
+          "origin_id": "fixture:A",
+          "content_class": "synthetic"
+        },
+        {
+          "source_id": "B",
+          "origin_id": "fixture:B",
+          "content_class": "synthetic"
+        }
+      ],
+      "raw_data": [
+        {
+          "source_id": "A",
+          "metric": "subsidiary_ownership",
+          "unit": "percent",
+          "value": 0,
+          "event_date": "2025-06-10"
+        },
+        {
+          "source_id": "B",
+          "metric": "subsidiary_ownership",
+          "unit": "percent",
+          "value": 0,
+          "event_date": "2025-06-10"
+        }
+      ]
+    }
+  },
+  {
+    "id": "W3-05",
+    "category": "exact",
+    "expected": "agreement",
+    "reason": "Same number of shares outstanding.",
+    "input": {
+      "company": "Example Holdings (synthetic)",
+      "sources": [
+        {
+          "source_id": "A",
+          "origin_id": "fixture:A",
+          "content_class": "synthetic"
+        },
+        {
+          "source_id": "B",
+          "origin_id": "fixture:B",
+          "content_class": "synthetic"
+        }
+      ],
+      "raw_data": [
+        {
+          "source_id": "A",
+          "metric": "Shares outstanding",
+          "unit": "shares",
+          "value": 395000,
+          "fiscal_year_end": "2025-12-31"
+        },
+        {
+          "source_id": "B",
+          "metric": "Shares outstanding",
+          "unit": "shares",
+          "value": 395000,
+          "fiscal_year_end": "2025-12-31"
+        }
+      ]
+    }
+  },
+  {
+    "id": "W3-06",
+    "category": "conflict",
+    "expected": "contradiction",
+    "reason": "Revenue discrepancy exceeds 10%.",
+    "input": {
+      "company": "Example Holdings (synthetic)",
+      "sources": [
+        {
+          "source_id": "A",
+          "origin_id": "fixture:A",
+          "content_class": "synthetic"
+        },
+        {
+          "source_id": "B",
+          "origin_id": "fixture:B",
+          "content_class": "synthetic"
+        }
+      ],
+      "raw_data": [
+        {
+          "source_id": "A",
+          "metric": "Revenue",
+          "unit": "CNY",
+          "value": 840000,
+          "fiscal_year_end": "2025-12-31"
+        },
+        {
+          "source_id": "B",
+          "metric": "Revenue",
+          "unit": "CNY",
+          "value": 675000,
+          "fiscal_year_end": "2025-12-31"
+        }
+      ]
+    }
+  },
+  {
+    "id": "W3-07",
+    "category": "conflict",
+    "expected": "contradiction",
+    "reason": "Just beyond the relative cutoff.",
+    "input": {
+      "company": "Example Holdings (synthetic)",
+      "sources": [
+        {
+          "source_id": "A",
+          "origin_id": "fixture:A",
+          "content_class": "synthetic"
+        },
+        {
+          "source_id": "B",
+          "origin_id": "fixture:B",
+          "content_class": "synthetic"
+        }
+      ],
+      "raw_data": [
+        {
+          "source_id": "A",
+          "metric": "Revenue",
+          "unit": "CNY",
+          "value": 899,
+          "fiscal_year_end": "2025-12-31"
+        },
+        {
+          "source_id": "B",
+          "metric": "Revenue",
+          "unit": "CNY",
+          "value": 1000,
+          "fiscal_year_end": "2025-12-31"
+        }
+      ]
+    }
+  },
+  {
+    "id": "W3-08",
+    "category": "conflict",
+    "expected": "contradiction",
+    "reason": "Zero versus a positive cash balance.",
+    "input": {
+      "company": "Example Holdings (synthetic)",
+      "sources": [
+        {
+          "source_id": "A",
+          "origin_id": "fixture:A",
+          "content_class": "synthetic"
+        },
+        {
+          "source_id": "B",
+          "origin_id": "fixture:B",
+          "content_class": "synthetic"
+        }
+      ],
+      "raw_data": [
+        {
+          "source_id": "A",
+          "metric": "Cash",
+          "unit": "USD",
+          "value": 0,
+          "fiscal_year_end": "2025-12-31"
+        },
+        {
+          "source_id": "B",
+          "metric": "Cash",
+          "unit": "USD",
+          "value": 1200,
+          "fiscal_year_end": "2025-12-31"
+        }
+      ]
+    }
+  },
+  {
+    "id": "W3-09",
+    "category": "conflict",
+    "expected": "contradiction",
+    "reason": "Share counts disagree beyond tolerance.",
+    "input": {
+      "company": "Example Holdings (synthetic)",
+      "sources": [
+        {
+          "source_id": "A",
+          "origin_id": "fixture:A",
+          "content_class": "synthetic"
+        },
+        {
+          "source_id": "B",
+          "origin_id": "fixture:B",
+          "content_class": "synthetic"
+        }
+      ],
+      "raw_data": [
+        {
+          "source_id": "A",
+          "metric": "Shares outstanding",
+          "unit": "shares",
+          "value": 30000,
+          "fiscal_year_end": "2025-12-31"
+        },
+        {
+          "source_id": "B",
+          "metric": "Shares outstanding",
+          "unit": "shares",
+          "value": 21000,
+          "fiscal_year_end": "2025-12-31"
+        }
+      ]
+    }
+  },
+  {
+    "id": "W3-10",
+    "category": "conflict",
+    "expected": "contradiction",
+    "reason": "Stake differs by just over half a point.",
+    "input": {
+      "company": "Example Holdings (synthetic)",
+      "sources": [
+        {
+          "source_id": "A",
+          "origin_id": "fixture:A",
+          "content_class": "synthetic"
+        },
+        {
+          "source_id": "B",
+          "origin_id": "fixture:B",
+          "content_class": "synthetic"
+        }
+      ],
+      "raw_data": [
+        {
+          "source_id": "A",
+          "metric": "subsidiary_ownership",
+          "unit": "percent",
+          "value": 40,
+          "event_date": "2025-06-10"
+        },
+        {
+          "source_id": "B",
+          "metric": "subsidiary_ownership",
+          "unit": "percent",
+          "value": 40.51,
+          "event_date": "2025-06-10"
+        }
+      ]
+    }
+  },
+  {
+    "id": "W3-11",
+    "category": "conflict",
+    "expected": "contradiction",
+    "reason": "Large stake discrepancy, higher claim first.",
+    "input": {
+      "company": "Example Holdings (synthetic)",
+      "sources": [
+        {
+          "source_id": "A",
+          "origin_id": "fixture:A",
+          "content_class": "synthetic"
+        },
+        {
+          "source_id": "B",
+          "origin_id": "fixture:B",
+          "content_class": "synthetic"
+        }
+      ],
+      "raw_data": [
+        {
+          "source_id": "A",
+          "metric": "subsidiary_ownership",
+          "unit": "percent",
+          "value": 82.6,
+          "event_date": "2025-06-10"
+        },
+        {
+          "source_id": "B",
+          "metric": "subsidiary_ownership",
+          "unit": "percent",
+          "value": 61,
+          "event_date": "2025-06-10"
+        }
+      ]
+    }
+  },
+  {
+    "id": "W3-12",
+    "category": "tolerance",
+    "expected": "agreement",
+    "reason": "Exactly 10% of the larger value is allowed.",
+    "input": {
+      "company": "Example Holdings (synthetic)",
+      "sources": [
+        {
+          "source_id": "A",
+          "origin_id": "fixture:A",
+          "content_class": "synthetic"
+        },
+        {
+          "source_id": "B",
+          "origin_id": "fixture:B",
+          "content_class": "synthetic"
+        }
+      ],
+      "raw_data": [
+        {
+          "source_id": "A",
+          "metric": "Revenue",
+          "unit": "CNY",
+          "value": 900,
+          "fiscal_year_end": "2025-12-31"
+        },
+        {
+          "source_id": "B",
+          "metric": "Revenue",
+          "unit": "CNY",
+          "value": 1000,
+          "fiscal_year_end": "2025-12-31"
+        }
+      ]
+    }
+  },
+  {
+    "id": "W3-13",
+    "category": "tolerance",
+    "expected": "agreement",
+    "reason": "Difference is below 10% of the larger amount.",
+    "input": {
+      "company": "Example Holdings (synthetic)",
+      "sources": [
+        {
+          "source_id": "A",
+          "origin_id": "fixture:A",
+          "content_class": "synthetic"
+        },
+        {
+          "source_id": "B",
+          "origin_id": "fixture:B",
+          "content_class": "synthetic"
+        }
+      ],
+      "raw_data": [
+        {
+          "source_id": "A",
+          "metric": "Cash",
+          "unit": "USD",
+          "value": 7000,
+          "fiscal_year_end": "2025-12-31"
+        },
+        {
+          "source_id": "B",
+          "metric": "Cash",
+          "unit": "USD",
+          "value": 6350,
+          "fiscal_year_end": "2025-12-31"
+        }
+      ]
+    }
+  },
+  {
+    "id": "W3-14",
+    "category": "tolerance",
+    "expected": "agreement",
+    "reason": "Exactly half a percentage point is allowed.",
+    "input": {
+      "company": "Example Holdings (synthetic)",
+      "sources": [
+        {
+          "source_id": "A",
+          "origin_id": "fixture:A",
+          "content_class": "synthetic"
+        },
+        {
+          "source_id": "B",
+          "origin_id": "fixture:B",
+          "content_class": "synthetic"
+        }
+      ],
+      "raw_data": [
+        {
+          "source_id": "A",
+          "metric": "subsidiary_ownership",
+          "unit": "percent",
+          "value": 39.5,
+          "event_date": "2025-06-10"
+        },
+        {
+          "source_id": "B",
+          "metric": "subsidiary_ownership",
+          "unit": "percent",
+          "value": 40,
+          "event_date": "2025-06-10"
+        }
+      ]
+    }
+  },
+  {
+    "id": "W3-15",
+    "category": "tolerance",
+    "expected": "agreement",
+    "reason": "Small absolute spread even though relative spread is large.",
+    "input": {
+      "company": "Example Holdings (synthetic)",
+      "sources": [
+        {
+          "source_id": "A",
+          "origin_id": "fixture:A",
+          "content_class": "synthetic"
+        },
+        {
+          "source_id": "B",
+          "origin_id": "fixture:B",
+          "content_class": "synthetic"
+        }
+      ],
+      "raw_data": [
+        {
+          "source_id": "A",
+          "metric": "subsidiary_ownership",
+          "unit": "percent",
+          "value": 0.2,
+          "event_date": "2025-06-10"
+        },
+        {
+          "source_id": "B",
+          "metric": "subsidiary_ownership",
+          "unit": "percent",
+          "value": 0.6,
+          "event_date": "2025-06-10"
+        }
+      ]
+    }
+  },
+  {
+    "id": "W3-16",
+    "category": "period",
+    "expected": "not_comparable",
+    "reason": "Same metric in different fiscal years.",
+    "input": {
+      "company": "Example Holdings (synthetic)",
+      "sources": [
+        {
+          "source_id": "A",
+          "origin_id": "fixture:A",
+          "content_class": "synthetic"
+        },
+        {
+          "source_id": "B",
+          "origin_id": "fixture:B",
+          "content_class": "synthetic"
+        }
+      ],
+      "raw_data": [
+        {
+          "source_id": "A",
+          "metric": "Revenue",
+          "unit": "CNY",
+          "value": 8300,
+          "fiscal_year_end": "2025-12-31"
+        },
+        {
+          "source_id": "B",
+          "metric": "Revenue",
+          "unit": "CNY",
+          "value": 12500,
+          "fiscal_year_end": "2024-12-31"
+        }
+      ]
+    }
+  },
+  {
+    "id": "W3-17",
+    "category": "period",
+    "expected": "not_comparable",
+    "reason": "Different year ends within the same calendar year.",
+    "input": {
+      "company": "Example Holdings (synthetic)",
+      "sources": [
+        {
+          "source_id": "A",
+          "origin_id": "fixture:A",
+          "content_class": "synthetic"
+        },
+        {
+          "source_id": "B",
+          "origin_id": "fixture:B",
+          "content_class": "synthetic"
+        }
+      ],
+      "raw_data": [
+        {
+          "source_id": "A",
+          "metric": "Revenue",
+          "unit": "CNY",
+          "value": 100,
+          "fiscal_year_end": "2025-12-31"
+        },
+        {
+          "source_id": "B",
+          "metric": "Revenue",
+          "unit": "CNY",
+          "value": 160,
+          "fiscal_year_end": "2025-06-30"
+        }
+      ]
+    }
+  },
+  {
+    "id": "W3-18",
+    "category": "period",
+    "expected": "not_comparable",
+    "reason": "An event and a fiscal year end are not the same period type.",
+    "input": {
+      "company": "Example Holdings (synthetic)",
+      "sources": [
+        {
+          "source_id": "A",
+          "origin_id": "fixture:A",
+          "content_class": "synthetic"
+        },
+        {
+          "source_id": "B",
+          "origin_id": "fixture:B",
+          "content_class": "synthetic"
+        }
+      ],
+      "raw_data": [
+        {
+          "source_id": "A",
+          "metric": "Revenue",
+          "unit": "CNY",
+          "value": 600,
+          "fiscal_year_end": "2025-12-31"
+        },
+        {
+          "source_id": "B",
+          "metric": "Revenue",
+          "unit": "CNY",
+          "value": 900,
+          "fiscal_year_end": null,
+          "event_date": "2025-12-31"
+        }
+      ]
+    }
+  },
+  {
+    "id": "W3-19",
+    "category": "unit_or_metric",
+    "expected": "not_comparable",
+    "reason": "Different currencies without FX normalization.",
+    "input": {
+      "company": "Example Holdings (synthetic)",
+      "sources": [
+        {
+          "source_id": "A",
+          "origin_id": "fixture:A",
+          "content_class": "synthetic"
+        },
+        {
+          "source_id": "B",
+          "origin_id": "fixture:B",
+          "content_class": "synthetic"
+        }
+      ],
+      "raw_data": [
+        {
+          "source_id": "A",
+          "metric": "Revenue",
+          "unit": "CNY",
+          "value": 1000,
+          "fiscal_year_end": "2025-12-31"
+        },
+        {
+          "source_id": "B",
+          "metric": "Revenue",
+          "unit": "USD",
+          "value": 7350,
+          "fiscal_year_end": "2025-12-31"
+        }
+      ]
+    }
+  },
+  {
+    "id": "W3-20",
+    "category": "unit_or_metric",
+    "expected": "not_comparable",
+    "reason": "Revenue is not gross profit.",
+    "input": {
+      "company": "Example Holdings (synthetic)",
+      "sources": [
+        {
+          "source_id": "A",
+          "origin_id": "fixture:A",
+          "content_class": "synthetic"
+        },
+        {
+          "source_id": "B",
+          "origin_id": "fixture:B",
+          "content_class": "synthetic"
+        }
+      ],
+      "raw_data": [
+        {
+          "source_id": "A",
+          "metric": "Revenue",
+          "unit": "CNY",
+          "value": 7250,
+          "fiscal_year_end": "2025-12-31"
+        },
+        {
+          "source_id": "B",
+          "metric": "Gross profit",
+          "unit": "CNY",
+          "value": 1900,
+          "fiscal_year_end": "2025-12-31"
+        }
+      ]
+    }
+  },
+  {
+    "id": "W3-21",
+    "category": "unit_or_metric",
+    "expected": "not_comparable",
+    "reason": "Shares and thousands of shares require scaling first.",
+    "input": {
+      "company": "Example Holdings (synthetic)",
+      "sources": [
+        {
+          "source_id": "A",
+          "origin_id": "fixture:A",
+          "content_class": "synthetic"
+        },
+        {
+          "source_id": "B",
+          "origin_id": "fixture:B",
+          "content_class": "synthetic"
+        }
+      ],
+      "raw_data": [
+        {
+          "source_id": "A",
+          "metric": "Shares outstanding",
+          "unit": "shares",
+          "value": 50000,
+          "fiscal_year_end": "2025-12-31"
+        },
+        {
+          "source_id": "B",
+          "metric": "Shares outstanding",
+          "unit": "thousand shares",
+          "value": 50,
+          "fiscal_year_end": "2025-12-31"
+        }
+      ]
+    }
+  },
+  {
+    "id": "W3-22",
+    "category": "origin",
+    "expected": "not_comparable",
+    "reason": "Two extracts of one filing cannot corroborate each other.",
+    "input": {
+      "company": "Example Holdings (synthetic)",
+      "sources": [
+        {
+          "source_id": "A",
+          "origin_id": "fixture:A",
+          "content_class": "synthetic"
+        },
+        {
+          "source_id": "B",
+          "origin_id": "fixture:A",
+          "content_class": "synthetic"
+        }
+      ],
+      "raw_data": [
+        {
+          "source_id": "A",
+          "metric": "Revenue",
+          "unit": "CNY",
+          "value": 850,
+          "fiscal_year_end": "2025-12-31"
+        },
+        {
+          "source_id": "B",
+          "metric": "Revenue",
+          "unit": "CNY",
+          "value": 850,
+          "fiscal_year_end": "2025-12-31"
+        }
+      ]
+    }
+  },
+  {
+    "id": "W3-23",
+    "category": "origin",
+    "expected": "not_comparable",
+    "reason": "Conflicting extracts of one filing are not independent.",
+    "input": {
+      "company": "Example Holdings (synthetic)",
+      "sources": [
+        {
+          "source_id": "A",
+          "origin_id": "fixture:A",
+          "content_class": "synthetic"
+        },
+        {
+          "source_id": "B",
+          "origin_id": "fixture:A",
+          "content_class": "synthetic"
+        }
+      ],
+      "raw_data": [
+        {
+          "source_id": "A",
+          "metric": "Revenue",
+          "unit": "CNY",
+          "value": 940,
+          "fiscal_year_end": "2025-12-31"
+        },
+        {
+          "source_id": "B",
+          "metric": "Revenue",
+          "unit": "CNY",
+          "value": 1300,
+          "fiscal_year_end": "2025-12-31"
+        }
+      ]
+    }
+  },
+  {
+    "id": "W3-24",
+    "category": "origin",
+    "expected": "not_comparable",
+    "reason": "Two claims cite the same source ID.",
+    "input": {
+      "company": "Example Holdings (synthetic)",
+      "sources": [
+        {
+          "source_id": "A",
+          "origin_id": "fixture:A",
+          "content_class": "synthetic"
+        }
+      ],
+      "raw_data": [
+        {
+          "source_id": "A",
+          "metric": "subsidiary_ownership",
+          "unit": "percent",
+          "value": 20,
+          "event_date": "2025-06-10"
+        },
+        {
+          "source_id": "A",
+          "metric": "subsidiary_ownership",
+          "unit": "percent",
+          "value": 60,
+          "event_date": "2025-06-10"
+        }
+      ]
+    }
+  },
+  {
+    "id": "W3-25",
+    "category": "incomplete",
+    "expected": "not_comparable",
+    "reason": "Second observation has no numeric value.",
+    "input": {
+      "company": "Example Holdings (synthetic)",
+      "sources": [
+        {
+          "source_id": "A",
+          "origin_id": "fixture:A",
+          "content_class": "synthetic"
+        },
+        {
+          "source_id": "B",
+          "origin_id": "fixture:B",
+          "content_class": "synthetic"
+        }
+      ],
+      "raw_data": [
+        {
+          "source_id": "A",
+          "metric": "Revenue",
+          "unit": "CNY",
+          "value": 720,
+          "fiscal_year_end": "2025-12-31"
+        },
+        {
+          "source_id": "B",
+          "metric": "Revenue",
+          "unit": "CNY",
+          "value": null,
+          "fiscal_year_end": "2025-12-31"
+        }
+      ]
+    }
+  },
+  {
+    "id": "W3-26",
+    "category": "incomplete",
+    "expected": "not_comparable",
+    "reason": "Failed extraction retains a number but is unusable.",
+    "input": {
+      "company": "Example Holdings (synthetic)",
+      "sources": [
+        {
+          "source_id": "A",
+          "origin_id": "fixture:A",
+          "content_class": "synthetic"
+        },
+        {
+          "source_id": "B",
+          "origin_id": "fixture:B",
+          "content_class": "synthetic"
+        }
+      ],
+      "raw_data": [
+        {
+          "source_id": "A",
+          "metric": "subsidiary_ownership",
+          "unit": "percent",
+          "value": 37,
+          "event_date": "2025-06-10"
+        },
+        {
+          "source_id": "B",
+          "metric": "subsidiary_ownership",
+          "unit": "percent",
+          "value": 85,
+          "event_date": "2025-06-10",
+          "error": "ambiguous subject"
+        }
+      ]
+    }
+  },
+  {
+    "id": "W3-27",
+    "category": "incomplete",
+    "expected": "not_comparable",
+    "reason": "No reporting period for the first claim.",
+    "input": {
+      "company": "Example Holdings (synthetic)",
+      "sources": [
+        {
+          "source_id": "A",
+          "origin_id": "fixture:A",
+          "content_class": "synthetic"
+        },
+        {
+          "source_id": "B",
+          "origin_id": "fixture:B",
+          "content_class": "synthetic"
+        }
+      ],
+      "raw_data": [
+        {
+          "source_id": "A",
+          "metric": "Revenue",
+          "unit": "CNY",
+          "value": 300,
+          "fiscal_year_end": null
+        },
+        {
+          "source_id": "B",
+          "metric": "Revenue",
+          "unit": "CNY",
+          "value": 650,
+          "fiscal_year_end": "2025-12-31"
+        }
+      ]
+    }
+  },
+  {
+    "id": "W3-28",
+    "category": "transaction",
+    "expected": "agreement",
+    "reason": "JD 20-F and Dada 6-K report the same stake for the same transaction. The day is the announcement date.",
+    "input": {
+      "company": "JD.com, Inc.",
+      "sources": [
+        {
+          "source_id": "html:0001193125-25-083473",
+          "origin_id": "edgar:20f:0001193125-25-083473",
+          "publisher": "JD.com, Inc.",
+          "document_type": "20-F",
+          "event_date": "2024-09",
+          "url": "https://www.sec.gov/Archives/edgar/data/1549802/000119312525083473/d871796d20f.htm",
+          "content_class": "real"
+        },
+        {
+          "source_id": "html:0001104659-24-100255",
+          "origin_id": "edgar:6k:0001104659-24-100255",
+          "publisher": "Dada Nexus Limited",
+          "document_type": "6-K",
+          "event_date": "2024-09-16",
+          "url": "https://www.sec.gov/Archives/edgar/data/1793862/000110465924100255/tm2424104d1_6k.htm",
+          "content_class": "real"
+        }
+      ],
+      "raw_data": [
+        {
+          "source_id": "html:0001193125-25-083473",
+          "metric": "jd_ownership_pct_of_dada",
+          "value": 63.2,
+          "unit": "percent",
+          "event_date": "2024-09",
+          "transaction_id": "walmart_dada_2024_09",
+          "error": null
+        },
+        {
+          "source_id": "html:0001104659-24-100255",
+          "metric": "jd_ownership_pct_of_dada",
+          "value": 63.2,
+          "unit": "percent",
+          "event_date": "2024-09-16",
+          "transaction_id": "walmart_dada_2024_09",
+          "error": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "W3-29",
+    "category": "transaction",
+    "expected": "contradiction",
+    "reason": "Same transaction, different date precision, conflicting stakes.",
+    "input": {
+      "company": "Example Holdings (synthetic)",
+      "sources": [
+        {
+          "source_id": "A",
+          "origin_id": "fixture:A",
+          "content_class": "synthetic"
+        },
+        {
+          "source_id": "B",
+          "origin_id": "fixture:B",
+          "content_class": "synthetic"
+        }
+      ],
+      "raw_data": [
+        {
+          "source_id": "A",
+          "metric": "subsidiary_ownership",
+          "unit": "percent",
+          "value": 34,
+          "event_date": "2025-06",
+          "transaction_id": "deal-A"
+        },
+        {
+          "source_id": "B",
+          "metric": "subsidiary_ownership",
+          "unit": "percent",
+          "value": 36,
+          "event_date": "2025-06-10",
+          "transaction_id": "deal-A"
+        }
+      ]
+    }
+  },
+  {
+    "id": "W3-30",
+    "category": "transaction",
+    "expected": "not_comparable",
+    "reason": "Two separate deals on one day.",
+    "input": {
+      "company": "Example Holdings (synthetic)",
+      "sources": [
+        {
+          "source_id": "A",
+          "origin_id": "fixture:A",
+          "content_class": "synthetic"
+        },
+        {
+          "source_id": "B",
+          "origin_id": "fixture:B",
+          "content_class": "synthetic"
+        }
+      ],
+      "raw_data": [
+        {
+          "source_id": "A",
+          "metric": "subsidiary_ownership",
+          "unit": "percent",
+          "value": 34,
+          "event_date": "2025-06-10",
+          "transaction_id": "deal-A"
+        },
+        {
+          "source_id": "B",
+          "metric": "subsidiary_ownership",
+          "unit": "percent",
+          "value": 36,
+          "event_date": "2025-06-10",
+          "transaction_id": "deal-B"
+        }
+      ]
+    }
+  }
+]

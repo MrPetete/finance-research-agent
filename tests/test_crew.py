@@ -55,14 +55,29 @@ def test_other_names_skip_collector(monkeypatch, name):
 def test_crew_runs_end_to_end():
     from src.crew import run_crew_state
 
+    from time import perf_counter
+
+    start = perf_counter()
     state = run_crew_state("JD.com, Inc.")
-    assert state["report"].startswith("# JD.com, Inc.")
-    assert state["sources"], "no sources collected"
-    assert state["raw_data"], "no evidence collected"
-    point = state["raw_data"][0]
-    assert point["metric"] == "Revenue"
-    assert point["value"] and point["value"] > 0
-    assert point.get("error") is None
+    elapsed = perf_counter() - start
+    meta = state["evidence"]
+    print(f"CrewAI JD: {elapsed:.3f}s, mode={meta['mode']}, origin={meta['origin']}")
+    assert meta["coverage"] == {"revenue_available": True, "ownership_usable": 2}
+    if meta["mode"] == "refresh":
+        assert meta["origin"] == "live"
+    revenue = next(r for r in state["raw_data"] if r["metric"] == "Revenue")
+    assert not revenue.get("error") and revenue["value"] == 1158819000000
+    fact, = state["verified_facts"]
+    assert fact["metric"] == "jd_ownership_pct_of_dada"
+    assert fact["values"] == [63.2, 63.2]
+    assert set(fact["source_ids"]) == {"html:0001193125-25-083473", "html:0001104659-24-100255"}
+    assert not state["contradictions"] and state["risk_level"] == "low"
+    report = state["report"]
+    assert report.startswith("# JD.com, Inc.")
+    assert "1,158,819,000,000" in report and "63.2" in report
+    assert len(state["sources"]) == 3
+    for source in state["sources"]:
+        assert source["content_class"] == "real" and source["url"] in report
 
 
 def test_all_aliases_share_one_cache_key(monkeypatch, ownership_unavailable):
