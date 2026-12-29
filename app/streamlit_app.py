@@ -2,6 +2,7 @@
 
 import json
 import logging
+import os
 from pathlib import Path
 
 import streamlit as st
@@ -10,13 +11,17 @@ from src.agents import insights
 from src.agents.report_agent import RISK_LABEL, follow_up_section, generate_report, metric_label
 from src.agents.risk_agent import run_risk_analysis
 from src.agents.verification_agent import run_verification
-from src.orchestrator import analyze_company
+from src.orchestrator import analyze_company, lookup_message
 from src.tools.sec_ua import SecUserAgentError
 
 
 st.set_page_config(page_title="Finance Research Agent")
 st.title("Finance Research Agent")
-st.caption("Enter JD for the filing report, or choose an example below.")
+review_mode = "SEC_REVIEW_DIR" in os.environ
+if review_mode:
+    st.caption("Offline SEC snapshot · JD.com (JD), Alibaba (BABA) and Baidu (BIDU). Other listings are lookup only.")
+else:
+    st.caption("Enter JD for the filing report, or choose an example below.")
 
 
 def show_comparisons(analysis, *, example=False):
@@ -68,7 +73,7 @@ def show_comparisons(analysis, *, example=False):
 
 
 with st.form("company_lookup"):
-    company = st.text_input("Company name or ticker", placeholder="JD.com or JD")
+    company = st.text_input("Company name or ticker", placeholder="JD, BABA or BIDU" if review_mode else "JD.com or JD")
     lookup, sample, example = st.columns([1, 1.5, 2])
     submitted = lookup.form_submit_button("Analyze", type="primary")
     show_sample = sample.form_submit_button("View JD.com sample")
@@ -113,18 +118,27 @@ elif submitted:
         try:
             with st.spinner("Preparing report…"):
                 analysis = analyze_company(company)
+                if not analysis.get("lookup", {}).get("analysis_supported", True):
+                    st.info(lookup_message(analysis["lookup"]))
+                    st.stop()
                 report = generate_report(analysis)
         except SecUserAgentError:
             st.warning("Set SEC_UA to your app name and contact email for live filing data. You can still view the JD.com sample.")
         except Exception:
             logging.getLogger(__name__).exception("Company analysis failed")
-            st.error("The report could not be generated. Try again in a moment.")
+            if review_mode:
+                st.error("Could not validate the offline snapshot. Check the review files and cache settings.")
+            else:
+                st.error("The report could not be generated. Try again in a moment.")
         else:
             st.session_state.lookup_result = analysis, report
 
 if "lookup_result" in st.session_state:
     analysis, report = st.session_state.lookup_result
     st.divider()
+    if review_mode:
+        listing = analysis["lookup"]
+        st.caption(f"{listing['ticker']} · SEC CIK {listing['cik']} · Cached filing evidence")
     show_comparisons(analysis)
     st.markdown(report)
     items = insights.prepare(analysis)

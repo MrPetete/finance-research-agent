@@ -4,6 +4,30 @@ Week 3 · December 28, 2026 · [Code snapshot b0b2224](https://github.com/MrPete
 
 The prototype answers a narrow question: **do two filings agree on JD.com’s stake in Dada after the September 2024 transaction?** It also reports JD’s FY2024 revenue. The ownership claims can be compared with each other. The revenue figure has one source and is cited, not independently verified.
 
+## Three-company review mode (optional)
+
+This is an offline review of an approved SEC snapshot, not live market coverage. The standard JD demo below stays available in a separate process. Do not put the private package, credentials or cache paths in Git. Obtain a trusted archive checksum and summary digest from the reviewer, verify the package and run its offline replay first. Never take these settings from a search field.
+
+From the project root in Git Bash, set `snapshot` to the absolute extracted folder (Windows: `D:/...`) and `pin` to the trusted SHA-256 of **SEC_recheck.json**, not the ZIP. Use a separate terminal and apply these settings only to the app command:
+
+```bash
+SEC_REVIEW_DIR="${snapshot:?set snapshot}" SEC_REVIEW_SHA256="${pin:?set pin}" \
+EDGAR_CACHE_DIR="$snapshot/revenue" EDGAR_CACHE_MODE=offline \
+python -m streamlit run app/streamlit_app.py --server.address=127.0.0.1 --server.port=8529
+```
+
+The summary pins the directory hash and reviewed revenue observations. A failed integrity check stops the lookup; it does not fall back to JD. The separate JD ownership cache is optional. The model button still needs an explicit click and an online provider. Do not send private replay material to external services without authorization. The legacy CrewAI and research entry points have not been extended to multiple companies.
+
+| Enter | What to check |
+|---|---|
+| JD or JD.com | FY2024 and FY2025 from one filing, +12.97%. With both ownership filings, one 63.2% agreement; the two revenue periods do not count as corroboration. |
+| Alibaba or BABA | CNY 996,347,000,000, year ended March 31, 2025. Single filing, no risk rating. |
+| Baidu or BIDU | CNY 129,079,000,000, year ended December 31, 2025. Single filing, no risk rating. |
+| Apple or AAPL | Identified, analysis unsupported. No financial report. |
+| Alibaba Group Holding Ltd | Multiple listings: enter BABA rather than guessing a listing. |
+
+Missing reviewed entries can produce partial coverage or a pending status. Each submission clears the preceding report and AI plan. To return to the original demo, stop this instance and launch without the review variables. Do not export the review cache settings into live, test or benchmarking sessions.
+
 ## Run the demo
 
 Run commands from the repository root. Examples use Git Bash on Windows. The measured environment used Python 3.13.2 and CrewAI 1.14.4. The [requirements](../requirements.txt) specify minimum versions, not an exact environment lock.
