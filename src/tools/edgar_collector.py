@@ -5,7 +5,7 @@ No paid APIs, no scraping, no hardcoded expected values.
 """
 import math
 import json, gzip, time, re, urllib.request, urllib.error, ssl
-from datetime import date
+from datetime import date, datetime, timezone
 
 from src.tools.sec_ua import sec_user_agent, check_content_class
 
@@ -174,12 +174,19 @@ def build_result(company_name, cik_int, tag, unit, fiscal_year_end, metric=None,
     content_class: "real" for genuine SEC data (even if cached); callers feeding invented fixtures must pass "synthetic".
     Returns dict with keys: company, sources, raw_data.
     """
+    result, _ = _collect(company_name, cik_int, tag, unit, fiscal_year_end, metric, content_class, datetime.now)
+    return result
+
+
+def _collect(company_name, cik_int, tag, unit, fiscal_year_end, metric, content_class, now):
+    """Capture Company Facts receipt once, before parsing or writing the cache."""
     check_content_class(content_class)
     metric = metric or TAG_METRICS.get(tag)
     if not metric:
         raise ValueError(f"No logical metric name for tag {tag}; pass metric=")
     subs = get_submissions(cik_int)
     facts = get_companyfacts(cik_int)
+    captured = now(timezone.utc)
     start = _jd_window_start(cik_int, tag, unit, fiscal_year_end, metric)
     if start:
         subs = subs if isinstance(subs, dict) else {}
@@ -208,7 +215,7 @@ def build_result(company_name, cik_int, tag, unit, fiscal_year_end, metric=None,
             "(https://www.sec.gov/about/webmaster-frequently-asked-questions). "
             "Declared User-Agent per fair-access policy."
         ),
-        "retrieved_at": date.today().isoformat(),
+        "retrieved_at": captured.date().isoformat(),
     }
     raw = {
         "source_id": "S01",
@@ -231,10 +238,10 @@ def build_result(company_name, cik_int, tag, unit, fiscal_year_end, metric=None,
         if not start:
             raise
         raw["error"] = f"no_xbrl_value: malformed JD filing ({type(exc).__name__})"
-        return {"company": company_name, "sources": [source], "raw_data": [raw]}
+        return {"company": company_name, "sources": [source], "raw_data": [raw]}, captured
     except KeyError as e:
         raw["error"] = f"no_xbrl_value: {e.args[0]}"
-        return {"company": company_name, "sources": [source], "raw_data": [raw]}
+        return {"company": company_name, "sources": [source], "raw_data": [raw]}, captured
 
     accn = entry["accn"]
     filing = find_filing(subs, accn)
@@ -257,7 +264,7 @@ def build_result(company_name, cik_int, tag, unit, fiscal_year_end, metric=None,
         "filed": entry["filed"],
         "accession_number": accn,
     })
-    return {"company": company_name, "sources": [source], "raw_data": [raw]}
+    return {"company": company_name, "sources": [source], "raw_data": [raw]}, captured
 
 
 if __name__ == "__main__":

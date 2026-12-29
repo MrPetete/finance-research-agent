@@ -145,13 +145,19 @@ def build_result_cached(company_name, cik_int, tag, unit, fiscal_year_end,
             err = f"unusable cache entry ({type(e).__name__}: {e})"
     if mode == "offline":
         raise CacheMiss(f"no usable cache for {company_name} {fiscal_year_end} at {path}" + (f": {err}" if err else ""))
-    result = edgar_collector.build_result(company_name, cik_int, tag, unit, fiscal_year_end,
-                                          metric=metric, content_class=content_class)
-    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    jd_start = edgar_collector._jd_window_start(cik_int, tag, unit, fiscal_year_end, metric)
+    if jd_start:
+        result, captured = edgar_collector._collect(company_name, cik_int, tag, unit, fiscal_year_end,
+                                                    metric, content_class, datetime.now)
+    else:
+        result = edgar_collector.build_result(company_name, cik_int, tag, unit, fiscal_year_end,
+                                               metric=metric, content_class=content_class)
+        captured = datetime.now(timezone.utc)
+    now = captured.isoformat(timespec="seconds")
     # failed/empty extractions are returned to the caller but not cached, so a later run retries live
     if _valid_result(result, key):
         env = {"key": key, "retrieved_at_utc": now, "result": result}
-        if edgar_collector._jd_window_start(cik_int, tag, unit, fiscal_year_end, metric):
+        if jd_start:
             env["jd_sha256"] = _jd_checksum(env)
         _write(path, env)
     return result, {"origin": "live", "retrieved_at_utc": now, "cache_path": str(path),

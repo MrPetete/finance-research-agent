@@ -1,6 +1,7 @@
 """Synthetic tests for the standalone review adapter. Never load the user's caches."""
+import json
 from copy import deepcopy
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -60,6 +61,43 @@ def case(tmp_path, monkeypatch):
     with patch.object(edgar, "get_submissions", side_effect=AssertionError), \
             patch.object(edgar, "get_companyfacts", side_effect=AssertionError):
         yield view, summary, files
+
+
+def test_jd_replay_across_china_midnight(case):
+    view, summary, files = case
+    local = datetime.fromisoformat("2026-12-28T01:00:00+08:00")
+    utc = local.astimezone(timezone.utc)
+    stamp = "2026-12-27T17:00:00+00:00"
+    controls = summary["validation"]["companies"]["JD"]["observations"]
+    for (sid, p), control in zip(ap.PROFILES["JD"], controls, strict=True):
+        control["facts_retrieved_at_utc"] = stamp
+        with intercept(p, *sample(p)), patch.object(edgar, "date", wraps=date) as day, \
+                patch.object(ec, "datetime", wraps=datetime) as clock:
+            day.today.return_value = local.date()
+            clock.now.return_value = utc
+            result, meta = ec.build_result_cached(p.name, p.cik, TAG, "CNY", p.end, metric="Revenue",
+                                                   mode="refresh", content_class="synthetic")
+            clock.now.assert_called_once_with(timezone.utc)
+        assert meta["retrieved_at_utc"] == stamp and Path(meta["cache_path"]) == files[sid]
+        assert result["sources"][0]["url"] == p.url
+    item = view("JD")
+    assert item["lookup"]["revenue_period_ends"] == [fr.JD24.end, fr.JD25.end]
+    for source in item["result"]["sources"]:
+        assert source["retrieved_at"] == "2026-12-27"
+        assert item["meta"]["by_source"][source["source_id"]] == dict(origin="cache", retrieved_at_utc=stamp)
+
+
+def test_jd_legacy_local_date_requires_rebuild(case):
+    view, _, files = case
+    path = files["S01"]
+    entry = json.loads(path.read_bytes())
+    entry.pop("jd_sha256")
+    entry["result"]["sources"][0]["retrieved_at"] = "2026-12-29"
+    path.write_text(json.dumps(entry), encoding="utf-8")
+    before = path.read_bytes()
+    with pytest.raises(ValueError, match="Replay does not match reviewed evidence"):
+        view("JD")
+    assert path.read_bytes() == before
 
 
 def test_combined_jd(case):

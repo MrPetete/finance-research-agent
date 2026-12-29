@@ -3,6 +3,12 @@
 The coordinator must first verify the original seal, Git pins and replay. This
 module cross-checks evidence, but does not authenticate a caller's summary.
 Use isolated EDGAR_CACHE_DIR and, optionally, OWNERSHIP_CACHE_DIR only.
+
+Legacy JD entries with matching UTC dates need no migration. If a local date
+disagrees with the UTC capture, keep the original intact. Rebuild both periods
+in a separate cache from the same reviewed responses and original UTC time.
+If unavailable, refresh and revalidate the snapshot and summary together.
+Never edit a timestamp or bypass the citation checks to make replay succeed.
 """
 from copy import deepcopy
 
