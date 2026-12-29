@@ -31,6 +31,6 @@ I reproduced the predictions twice. The offline suite passed 341 tests. Separate
 
 ## Blockers and handoff
 
-- Phong can record the cached JD agreement now. For a conflict, show the labeled synthetic W3-29 example (34% vs 36%) separately. It runs through the verifier, not the JD search box.
+- Phong can record the cached JD agreement now. For a conflict, show the labeled synthetic W3-29 example (34% vs 36%) separately. Click **View contradiction example** to run it offline through the verifier and risk agent without changing the JD filings.
 - We still need confirmation of deployment and any additional company collectors. Until then, describe the working scope as JD.com only. Keep a local cached demo as backup.
 - Before submission I'll check the final build on the recording machine and review the slides against the saved results.

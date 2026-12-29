@@ -37,10 +37,14 @@ Enter **JD** and click **Analyze**. `JD.com` and `JD.com, Inc.` also work, ignor
 |---|---|
 | Revenue | CNY 1,158,819,000,000 for the year ended 2024-12-31 |
 | Ownership | JD 20-F: 63.2% (September 2024); Dada 6-K: 63.2% (September 16 announcement) |
-| Verification | One exact agreement, zero conflicts, low prototype risk |
+| Verification | One exact agreement, zero conflicts, low evidence disagreement risk |
 | Sources | Three filing links; cached origin and original UTC retrieval time, shared if identical |
 
-A matching pair does not trigger the conflict panel. To demonstrate a disagreement, use a clearly labeled synthetic example such as W3-29, never an altered JD filing:
+**View contradiction example** runs W3-29 separately from the lookup, even if JD is still in the input. It reads the bundled [benchmark](../benchmarks/verification_v1.json), not the expected label, and calls the verifier and risk agent without contacting the SEC or an LLM. No warmed cache is needed for this button.
+
+For the recording, keep the synthetic warning visible. Point out Source A (34%) and Source B (36%): the 2 percentage point difference exceeds the 0.5 point tolerance. One comparison is flagged out of one, so disagreement risk is High. These are invented figures, not a claim about JD. Click **Analyze** with JD to return to the real agreement.
+
+To reproduce just the verification step in a terminal:
 
 ```bash
 python -c 'import json; from src.agents.verification_agent import run_verification; cases=json.load(open("benchmarks/verification_v1.json",encoding="utf-8")); c=next(c for c in cases if c["id"]=="W3-29"); print(c["id"],run_verification(c["input"]))'
@@ -58,6 +62,14 @@ This command tests the verifier, not the UI. It should flag 34% versus 36% for o
 
 The CrewAI tools pass structured data through a shared dictionary. The verification rules run in Python. The returned report comes from the report tool’s stored Markdown, not a model rewrite. The LLM orchestrates tool use; it does not adjudicate the numbers.
 
+### Optional AI Research Insights
+
+After **Analyze**, scroll below the report and choose **Generate AI Research Insights**. This sends a separate online request even when `EDGAR_CACHE_MODE=offline`. Configure `LLM_API_KEY`, an Anthropic-compatible `LLM_BASE_URL` and `MODEL_SMART` (falls back to `MODEL_FAST`). Do not expose a server-funded model button to anonymous users without access and spending controls.
+
+The [insights module](../src/agents/insights.py) sends selected public figures, dates, source IDs, assessment text and allowed checks, not full filings, raw excerpts or the search input. The model chooses and ranks a check for each evidence group. Python supplies the executive summary, uncertainties, wording and source references. IDs correspond to the report’s filing links. This is prioritization, not independent verification or investment advice.
+
+Unknown or mismatched citations, extra claims and incomplete plans are rejected. A failed request leaves the report available. Results stay in the current session until another lookup or example replaces them. The sample and synthetic example never invoke the model.
+
 ### Evidence and provenance
 
 [Research](../src/agents/research_agent.py) returns `(result, meta)` through `run_research_with_meta`. `result` holds `company`, `sources` and `raw_data`. Join each observation to its citation by `source_id`, not publisher name or list position. `run_research` returns only `result`.
@@ -72,6 +84,12 @@ These are three filings on **one platform**, SEC EDGAR. Two issuers supply the c
 
 The orchestrator exposes `meta` as `state['evidence']`. `by_source` maps usable source IDs to `origin` and `retrieved_at_utc`. Retrieval time is distinct from fiscal year end, transaction date and filing date. [Reporting](../src/agents/report_agent.py) prints shared provenance once, or separate rows when origins or timestamps differ. Repeated publishers trigger metric labels.
 
+### Annual revenue change
+
+When the collector supplies two comparable annual observations, the report orders them by `raw_data.fiscal_year_end` and checks the fiscal starts, issuer CIK, units, scale, XBRL tag and source references. It calculates `(current − prior) / prior` from raw values and rounds the percentage only for display. The filing date and filing-level `reporting_period_end` cannot identify the year of a comparative column. A shared filing is not independent corroboration. The trend does not affect disagreement risk.
+
+The [synthetic report tests](../tests/agents/test_revenue_change.py) use Hans’s W3 fixtures only. JD gives +12.97% from FY2024 to FY2025. The FY2025-only, Alibaba and Baidu examples keep their available dates and citations but omit the rate. The calculation requires exactly two consecutive full calendar-length fiscal years and a positive baseline. Short periods and 52/53-week calendars are not supported. A single-year live lookup does not borrow data from the historical sample.
+
 ### Comparison and risk
 
 1. [Verification](../src/agents/verification_agent.py) skips failed extractions and missing values. Duplicate source IDs in the source registry are rejected. A group needs at least two distinct origins (`origin_id`, falling back to `source_id`).
@@ -79,6 +97,12 @@ The orchestrator exposes `meta` as `state['evidence']`. `by_source` maps usable 
 3. For percentage ownership, flag a spread **greater than 0.5 percentage points**. For other supported positive amounts, flag `(max − min) / max > 0.10`. Equality at either cutoff is within tolerance. A zero maximum skips the relative comparison. Negative amounts are outside the benchmark’s scope.
 4. Return `verified_facts` and `contradictions` with original values and IDs. Agreement means within tolerance, not necessarily identical or true. A conflict retains the triggering rule and a synthetic marker where applicable.
 5. [Risk](../src/agents/risk_agent.py) divides flagged groups by all comparable groups. Low is at most 0.33, medium is above 0.33 through 0.66, and high is above 0.66. This measures disagreement, not investment risk or source credibility. With no comparisons the internal default is low, but the UI and evidence-aware report suppress the rating.
+
+### Recommended follow-up actions
+
+The Markdown report and the W3-29 example use the same Python rules. A conflict prompts reconciliation before either figure is used. For ownership, check the effective date and share count. An exact JD match prompts citation of both filings, while a near match asks the analyst to retain both values and check rounding. A single revenue filing calls for a second source for the same period and currency. Missing data prompts retrieval, and cached observations prompt a check for amendments. An unsupported lookup gets no invented findings.
+
+These are research steps, not trading advice. They do not change the risk score, fetch new data or require an extra model call.
 
 ### Cache and failure behavior
 
