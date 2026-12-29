@@ -55,7 +55,7 @@ EDGAR_CACHE_MODE=offline python -c 'from src.orchestrator import analyze; print(
 EDGAR_CACHE_MODE=offline python -m streamlit run app/streamlit_app.py --server.address=127.0.0.1
 ```
 
-Enter **JD** and click **Analyze**. `JD.com` and `JD.com, Inc.` also work, ignoring case and surrounding spaces. **View JD.com sample** is a separate static FY2025 example; it does not exercise research. Other companies have no real collector.
+Enter **JD** and click **Analyze**. `JD.com` and `JD.com, Inc.` also work, ignoring case and surrounding spaces. In JD-only mode, **JD filing · FY2025 only** is a separate static FY2025 example; it does not exercise research. The reviewed snapshot also supports Alibaba and Baidu revenue.
 
 | Check | Expected in the full cached report |
 |---|---|
@@ -64,7 +64,7 @@ Enter **JD** and click **Analyze**. `JD.com` and `JD.com, Inc.` also work, ignor
 | Verification | One exact agreement, zero conflicts, low evidence disagreement risk |
 | Sources | Three filing links; cached origin and original UTC retrieval time, shared if identical |
 
-**View contradiction example** runs W3-29 separately from the lookup, even if JD is still in the input. It reads the bundled [benchmark](../benchmarks/verification_v1.json), not the expected label, and calls the verifier and risk agent without contacting the SEC or an LLM. No warmed cache is needed for this button.
+**Test how conflicts are flagged** runs W3-29 separately from the lookup, even if JD is still in the input. It reads the bundled [benchmark](../benchmarks/verification_v1.json), not the expected label, and calls the verifier and risk agent without contacting the SEC or an LLM. Move Source B from 36% to 34.5% to see the inclusive tolerance, then to 34% for an exact match. Back to report restores the previous analysis without another request.
 
 For the recording, keep the synthetic warning visible. Point out Source A (34%) and Source B (36%): the 2 percentage point difference exceeds the 0.5 point tolerance. One comparison is flagged out of one, so disagreement risk is High. These are invented figures, not a claim about JD. Click **Analyze** with JD to return to the real agreement.
 
@@ -92,7 +92,7 @@ After **Analyze**, scroll below the report and choose **Generate AI Research Ins
 
 The [insights module](../src/agents/insights.py) sends selected public figures, dates, source IDs, assessment text and allowed checks, not full filings, raw excerpts or the search input. The model chooses and ranks a check for each evidence group. Python supplies the executive summary, uncertainties, wording and source references. IDs correspond to the report’s filing links. This is prioritization, not independent verification or investment advice.
 
-Unknown or mismatched citations, extra claims and incomplete plans are rejected. A failed request leaves the report available. Results stay in the current session until another lookup or example replaces them. The sample and synthetic example never invoke the model.
+Unknown or mismatched citations, extra claims and incomplete plans are rejected. A failed request leaves the report available. Results stay in the current session until a new lookup or the static filing replaces them. The sample and synthetic example never invoke the model.
 
 ### Evidence and provenance
 

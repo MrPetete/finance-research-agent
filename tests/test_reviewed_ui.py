@@ -29,6 +29,16 @@ def reviewed(case, monkeypatch):
     return AppTest.from_file(APP, default_timeout=15).run(), files
 
 
+def test_shortcuts_open_real_workflow_and_keep_full_report(reviewed):
+    app, _ = reviewed
+    for label, figure in [('JD.com · JD', '+12.97%'), ('Alibaba · BABA', '996,347'), ('Baidu · BIDU', '129,079')]:
+        next(b for b in app.button if b.label == label).click().run()
+        assert not app.exception and figure in app.markdown[0].value
+        assert app.text_input[0].value == label.split(' · ')[1]
+        assert any('Full report' in e.label for e in app.expander)
+        assert app.get('download_button')
+
+
 def test_switching_companies_does_not_mix_evidence(reviewed):
     app, _ = reviewed
     jd = submit(app, 'JD')
@@ -73,3 +83,17 @@ def test_invalid_pin_stops_before_analysis(tmp_path, monkeypatch):
     app = AppTest.from_file(APP, default_timeout=15).run()
     assert not submit(app, 'JD') and 'snapshot' in app.error[0].value
     assert str(tmp_path) not in app.error[0].value
+
+def test_demo_returns_to_same_report(reviewed):
+    app, files = reviewed
+    text = submit(app, 'JD')
+    assert not any('sample' in b.label.lower() for b in app.button)
+    assert any('PDF' in b.label for b in app.get('download_button'))
+    table = next(h.proto.body for h in app.get('html') if '<table' in h.proto.body)
+    assert '2024-12-31' in table and '2025-12-31' in table and 'Single filing' in table
+    next(b for b in app.button if b.label == 'Test how conflicts are flagged').click().run()
+    assert app.slider and not app.get('download_button')
+    files['S01'].unlink()
+    next(b for b in app.button if b.label == 'Back to report').click().run()
+    assert not app.slider and '\n'.join(m.value for m in app.markdown) == text
+    assert app.text_input[0].value == 'JD'

@@ -134,7 +134,7 @@ On Windows:
 
 **Analyze** retrieves JD.com's FY2024 revenue and filing citation when `SEC_UA` is configured. Try `JD`, `JD.com`, or `JD.com, Inc.`. The app shows an empty filing section for other companies. Risk ratings are placeholders.
 
-**View JD.com sample** displays the cited FY2025 historical figure without calling EDGAR. Streamlit uses the Python stages without an LLM key. To test the separate CrewAI entry point, configure `LLM_API_KEY`, `MODEL_FAST` and `SEC_UA`, then run `python -m pytest -q tests/test_crew.py -m integration`.
+In JD-only mode, **JD filing · FY2025 only** displays the cited FY2025 historical figure without calling EDGAR. **Test how conflicts are flagged** lets you adjust a fictional ownership figure without changing the filings. Download the filing report as PDF or Markdown. Streamlit uses the Python stages without an LLM key. To test the separate CrewAI entry point, configure `LLM_API_KEY`, `MODEL_FAST` and `SEC_UA`, then run `python -m pytest -q tests/test_crew.py -m integration`.
 
 ---
 

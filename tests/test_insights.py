@@ -85,7 +85,7 @@ def test_opt_in_session_and_failure(data, monkeypatch, fail):
     app.run()
     lookup.assert_called_once()
     request.assert_called_once()
-    app.button[2].click().run()
+    next(b for b in app.button if b.label == "Test how conflicts are flagged").click().run()
     assert not any(b.label == BUTTON for b in app.button)
     assert 'Prioritized checks' not in str(app.markdown)
 
