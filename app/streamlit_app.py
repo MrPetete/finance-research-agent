@@ -6,7 +6,8 @@ from pathlib import Path
 
 import streamlit as st
 
-from src.agents.report_agent import RISK_LABEL, generate_report, metric_label
+from src.agents import insights
+from src.agents.report_agent import RISK_LABEL, follow_up_section, generate_report, metric_label
 from src.agents.risk_agent import run_risk_analysis
 from src.agents.verification_agent import run_verification
 from src.orchestrator import analyze_company
@@ -73,6 +74,10 @@ with st.form("company_lookup"):
     show_sample = sample.form_submit_button("View JD.com sample")
     show_example = example.form_submit_button("View contradiction example")
 
+if submitted or show_example or show_sample:
+    st.session_state.pop("lookup_result", None)
+    st.session_state.pop("research_plan", None)
+
 if show_example:
     path = Path(__file__).resolve().parents[1] / "benchmarks" / "verification_v1.json"
     try:
@@ -87,7 +92,8 @@ if show_example:
     else:
         st.warning("Synthetic example W3-29: two invented sources report different stakes in the same acquisition.")
         show_comparisons({**data, **verified, **risks}, example=True)
-        st.caption("The flag measures disagreement, not investment risk. Check both sources before using either figure.")
+        st.caption("The flag measures disagreement, not investment risk.")
+        st.markdown(follow_up_section(verified))
 elif show_sample:
     st.header("JD.com, Inc.")
     st.caption("Sample report · Historical filing · Fiscal year ended December 31, 2025")
@@ -114,6 +120,30 @@ elif submitted:
             logging.getLogger(__name__).exception("Company analysis failed")
             st.error("The report could not be generated. Try again in a moment.")
         else:
-            st.divider()
-            show_comparisons(analysis)
-            st.markdown(report)
+            st.session_state.lookup_result = analysis, report
+
+if "lookup_result" in st.session_state:
+    analysis, report = st.session_state.lookup_result
+    st.divider()
+    show_comparisons(analysis)
+    st.markdown(report)
+    items = insights.prepare(analysis)
+    if items:
+        st.divider()
+        st.subheader("AI Research Insights")
+        st.caption("Optional online request. Sends selected figures, dates, source IDs and verification "
+                   "results to the configured model. API charges may apply. No new filings are fetched.")
+        if "research_plan" in st.session_state:
+            st.caption("AI selected and ranked the checks. Figures and citations come from the report above.")
+            st.markdown(st.session_state.research_plan)
+        elif not insights.configured():
+            st.info("AI insights are not configured. The filing report is available above.")
+        elif st.button("Generate AI Research Insights"):
+            try:
+                with st.spinner("Prioritizing research checks…"):
+                    plan = insights.render(items, insights.request_plan(items))
+            except Exception:
+                st.warning("Could not generate a validated research plan. Your report is unchanged. Try again later.")
+            else:
+                st.session_state.research_plan = plan
+                st.rerun()

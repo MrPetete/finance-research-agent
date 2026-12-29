@@ -1,0 +1,70 @@
+{
+  "lookup": {
+    "status": "matched",
+    "ticker": "BABA",
+    "name": "Alibaba Group Holding Limited",
+    "cik": "0001577552",
+    "revenue_period_ends": [
+      "2025-03-31"
+    ],
+    "ownership_comparison_supported": false,
+    "analysis_supported": true
+  },
+  "result": {
+    "company": "Alibaba Group Holding Limited",
+    "sources": [
+      {
+        "source_id": "S03",
+        "origin_id": "edgar:20f:0000950170-25-090161",
+        "publisher": "U.S. Securities and Exchange Commission / EDGAR",
+        "document_type": "20-F",
+        "accession_number": "0000950170-25-090161",
+        "filing_date": "2025-06-26",
+        "reporting_period_end": "2025-03-31",
+        "event_date": null,
+        "currency": "CNY",
+        "entity_name": "Alibaba Group Holding Limited",
+        "cik": "1577552",
+        "url": "https://www.sec.gov/Archives/edgar/data/1577552/000095017025090161/baba-20250331.htm",
+        "content_class": "synthetic",
+        "acquisition_mode": "edgar-api",
+        "use_basis": "Synthetic test input",
+        "retrieved_at": "2026-12-28"
+      }
+    ],
+    "raw_data": [
+      {
+        "source_id": "S03",
+        "extraction_method": "xbrl",
+        "metric": "Revenue",
+        "unit": "CNY",
+        "xbrl_tag": "Revenues",
+        "value": 996347000000,
+        "value_millions": 996347,
+        "fiscal_year_start": "2024-04-01",
+        "fiscal_year_end": "2025-03-31",
+        "event_date": null,
+        "accession_number": "0000950170-25-090161",
+        "form": "20-F",
+        "filed": "2025-06-26",
+        "error": null,
+        "label": "Synthetic revenue"
+      }
+    ]
+  },
+  "meta": {
+    "mode": "offline",
+    "origin": "cache",
+    "by_source": {
+      "S03": {
+        "origin": "cache",
+        "retrieved_at_utc": "2026-12-28T08:00:04+00:00"
+      }
+    },
+    "retrieved_at_utc": "2026-12-28T08:00:04+00:00",
+    "coverage": {
+      "revenue_available": true,
+      "ownership_usable": 0
+    }
+  }
+}

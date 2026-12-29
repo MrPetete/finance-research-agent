@@ -57,7 +57,7 @@ def verify_row(pair, year, origin):
     evidence = dict(provenance, mode=meta["mode"], by_source={"S01": provenance},
                     coverage={"revenue_available": True, "ownership_usable": 0})
     text = generate_report(dict(result, evidence=evidence))
-    block = (f"- **Revenue: CNY {VALUES[year]:,}** (fiscal year ended {year}-12-31) (synthetic)  \n"
+    block = (f"- **Revenue: CNY {VALUES[year]:,}** (fiscal year {year}-01-01 to {year}-12-31) (synthetic)  \n"
              f"  [S01 · U.S. Securities and Exchange Commission / EDGAR · 20-F · filed {FILED}]({URL})")
     assert text.count(block) == 1 and text.count(URL) == 1 and STAMP[year] in text
     assert ("**Evidence:** cached" if origin == "cache" else "**Evidence:** live") in text
@@ -102,8 +102,8 @@ def exercise(root):
     assert run_verification(combo) == EMPTY
     rendered = generate_report(combo)
     for y in VALUES:
-        block = next(b for b in rendered.split("\n\n") if f"CNY {VALUES[y]:,}" in b)
-        assert f"fiscal year ended {y}-12-31" in block and block.rstrip("\n").endswith(f"]({URL})")
+        block, = (b for b in rendered.split("\n\n") if f"**Revenue: CNY {VALUES[y]:,}**" in b)
+        assert f"fiscal year {y}-01-01 to {y}-12-31" in block and block.rstrip("\n").endswith(f"]({URL})")
     # Distinct origins prevent the same-origin guard masking a fiscal-period bug.
     combo["sources"].append(dict(source_id="S02", origin_id="synthetic:other", content_class="synthetic"))
     other = combo["raw_data"][1]

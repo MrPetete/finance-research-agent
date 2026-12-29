@@ -154,16 +154,6 @@ def check_jd(root):
             "review_policy": "requires exact start and end", "checks": results}
 
 
-def preview(state):
-    """Illustrate the one decision for Pete. No replacement of the shared generator."""
-    text = report_agent.generate_report(state)
-    warning = "⚠️ Evidence unavailable."
-    assert text.count(warning) == 1 and state["evidence"]["coverage"] == {
-        "revenue_available": True, "ownership_usable": 0}
-    assert len(state["raw_data"]) == 1 and state["company"] in (fr.ALIBABA.name, fr.BAIDU.name)
-    return text.replace(warning, NOTICE)
-
-
 def check_companies(root):
     reports = []
     with patch.dict(os.environ, {"EDGAR_CACHE_DIR": str(root)}), \
@@ -193,10 +183,13 @@ def check_companies(root):
                 assert not state["verified_facts"] and not state["contradictions"]
                 assert fr.revenue_only(p.name, mode="auto", content_class="synthetic")[0] == result
                 assert not fr.revenue_only(alias, mode="offline")[0]["sources"]  # real namespace is empty
-                md = preview(state)
-                assert f"CNY {CONTROL[p][-1]:,}" in md and f"fiscal year ended {p.end}" in md
-                assert f"filed {p.filed}]({p.url})" in md and "cached" in md and stamp in md
-                assert NOTICE in md and "(synthetic)" in md and "risk" not in md.lower()
+                assert len(state["raw_data"]) == 1 and state["company"] == p.name
+                md = report_agent.generate_report(state)
+                block = (f"- **Revenue: CNY {CONTROL[p][-1]:,}** (fiscal year {p.start} to {p.end}) (synthetic)  \n"
+                         f"  [S01 · {fr.PUBLISHER} · 20-F · filed {p.filed}]({p.url})")
+                assert md.count(block) == 1 and md.count(p.url) == 1
+                assert "**Evidence:** cached" in md and stamp in md
+                assert md.count(NOTICE) == 1 and "risk" not in md.lower()
                 assert all(x not in md for x in ("JD.com", "Dada", "Evidence unavailable", "## Verified facts"))
             path = cache._path(fr._key(p, "synthetic"))
             reports.append(dict(ticker=ticker, report_preview=md, accession=p.accession, end=p.end,
