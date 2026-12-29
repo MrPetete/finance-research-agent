@@ -144,5 +144,7 @@ def test_offline_contradiction_example(monkeypatch):
     assert "2 percentage points" in captions and "0.5 percentage points" in captions
     assert "2025-06-10" in captions and "2025-06" in [c.value for c in app.caption]
     assert not app.get("link_button")
+    assert "effective date" in app.markdown[0].value
+    assert "revenue" not in app.markdown[0].value.lower()
     app.button[1].click().run()
     assert not app.warning and not app.expander and app.metric[0].label == "Net revenue"

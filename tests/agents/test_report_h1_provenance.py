@@ -54,6 +54,16 @@ def test_revenue_only_ownership_unavailable():
     assert expected["show_revenue"]
 
 
+def test_revenue_without_ownership_support_is_not_missing_evidence():
+    data, _ = load_fixture("revenue_only")
+    data["company"] = "Example Issuer"
+    data["lookup"] = {"ownership_comparison_supported": False}
+    report = generate_report(data)
+    assert "one issuer filing" in report and "No independent verification" in report
+    assert "Evidence unavailable" not in report and "ownership disclosures" not in report
+    assert "Evidence disagreement risk" not in report
+
+
 def test_ownership_only_revenue_unavailable():
     """revenue_available == false, ownership usable → 'Revenue unavailable'."""
     data, expected = load_fixture("ownership_only")
@@ -86,6 +96,53 @@ def test_unsupported_company_null_evidence():
     # Should not crash, should show company name
     assert "unsupported demo" in report.lower()
     assert not expected["show_risk"]
+
+
+def actions(name):
+    data, _ = load_fixture(name)
+    return generate_report(data).partition("## Recommended follow-up actions")[2]
+
+
+def test_follow_up_distinguishes_matched_ownership_from_single_revenue():
+    text = actions("mixed_origins")
+    assert "both ownership filings" in text and "independent revenue source" in text
+    assert text.count("newer filings") == 1
+    assert "reconcile" not in text.lower()
+
+
+def test_follow_up_prioritizes_conflicts_and_preserves_distinct_figures():
+    text = actions("ownership_contradiction")
+    assert "effective date" in text and "share count" in text
+    assert "both ownership filings" not in text
+    data, _ = load_fixture("mixed_origins")
+    data["verified_facts"][0]["values"] = [61, 61.2]
+    assert "rounding" in generate_report(data)
+
+
+def test_follow_up_partial_and_empty_coverage():
+    assert "second filing" in actions("one_usable_ownership_filing")
+    assert "ownership disclosures" in actions("revenue_only")
+    assert "annual revenue" in actions("ownership_only")
+    assert "independent revenue source" not in actions("ownership_only")
+    assert "retry" in actions("all_unavailable").lower()
+    assert not actions("unsupported_company")
+
+
+def test_follow_up_no_cache_advice_for_live_evidence():
+    data, _ = load_fixture("same_origin_same_time")
+    data["evidence"]["origin"] = "live"
+    for source in data["evidence"]["by_source"].values():
+        source["origin"] = "live"
+    assert "newer filings" not in generate_report(data)
+
+
+def test_revenue_conflict_calls_for_reconciliation_not_another_source():
+    data, _ = load_fixture("mixed_origins")
+    data["contradictions"] = [{"metric": "Revenue", "values": [100, 130],
+                               "unit": "CNY", "period": "2024-12-31"}]
+    text = generate_report(data).partition("## Recommended follow-up actions")[2]
+    assert "Reconcile the reporting period" in text
+    assert "independent revenue source" not in text
 
 
 def test_legacy_flat_meta():

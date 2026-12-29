@@ -1,0 +1,70 @@
+{
+  "lookup": {
+    "status": "matched",
+    "ticker": "BIDU",
+    "name": "Baidu, Inc.",
+    "cik": "0001329099",
+    "revenue_period_ends": [
+      "2025-12-31"
+    ],
+    "ownership_comparison_supported": false,
+    "analysis_supported": true
+  },
+  "result": {
+    "company": "Baidu, Inc.",
+    "sources": [
+      {
+        "source_id": "S04",
+        "origin_id": "edgar:20f:0001193125-26-109289",
+        "publisher": "U.S. Securities and Exchange Commission / EDGAR",
+        "document_type": "20-F",
+        "accession_number": "0001193125-26-109289",
+        "filing_date": "2026-03-17",
+        "reporting_period_end": "2025-12-31",
+        "event_date": null,
+        "currency": "CNY",
+        "entity_name": "Baidu, Inc.",
+        "cik": "1329099",
+        "url": "https://www.sec.gov/Archives/edgar/data/1329099/000119312526109289/d38065d20f.htm",
+        "content_class": "synthetic",
+        "acquisition_mode": "edgar-api",
+        "use_basis": "Synthetic test input",
+        "retrieved_at": "2026-12-28"
+      }
+    ],
+    "raw_data": [
+      {
+        "source_id": "S04",
+        "extraction_method": "xbrl",
+        "metric": "Revenue",
+        "unit": "CNY",
+        "xbrl_tag": "Revenues",
+        "value": 129079000000,
+        "value_millions": 129079,
+        "fiscal_year_start": "2025-01-01",
+        "fiscal_year_end": "2025-12-31",
+        "event_date": null,
+        "accession_number": "0001193125-26-109289",
+        "form": "20-F",
+        "filed": "2026-03-17",
+        "error": null,
+        "label": "Synthetic revenue"
+      }
+    ]
+  },
+  "meta": {
+    "mode": "offline",
+    "origin": "cache",
+    "by_source": {
+      "S04": {
+        "origin": "cache",
+        "retrieved_at_utc": "2026-12-28T08:00:06+00:00"
+      }
+    },
+    "retrieved_at_utc": "2026-12-28T08:00:06+00:00",
+    "coverage": {
+      "revenue_available": true,
+      "ownership_usable": 0
+    }
+  }
+}

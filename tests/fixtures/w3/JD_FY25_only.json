@@ -1,0 +1,138 @@
+{
+  "lookup": {
+    "status": "matched",
+    "ticker": "JD",
+    "name": "JD.com, Inc.",
+    "cik": "0001549802",
+    "revenue_period_ends": [
+      "2025-12-31"
+    ],
+    "ownership_comparison_supported": true,
+    "analysis_supported": true
+  },
+  "result": {
+    "company": "JD.com, Inc.",
+    "sources": [
+      {
+        "source_id": "S02",
+        "origin_id": "edgar:20f:0001193125-26-157870",
+        "publisher": "U.S. Securities and Exchange Commission / EDGAR",
+        "document_type": "20-F",
+        "accession_number": "0001193125-26-157870",
+        "filing_date": "2026-04-16",
+        "reporting_period_end": "2025-12-31",
+        "event_date": null,
+        "currency": "CNY",
+        "entity_name": "JD.com, Inc.",
+        "cik": "1549802",
+        "url": "https://www.sec.gov/Archives/edgar/data/1549802/000119312526157870/d53690d20f.htm",
+        "content_class": "synthetic",
+        "acquisition_mode": "edgar-api",
+        "use_basis": "EDGAR public filing content is free to access and reuse per SEC webmaster FAQ (https://www.sec.gov/about/webmaster-frequently-asked-questions). Declared User-Agent per fair-access policy.",
+        "retrieved_at": "2026-12-28"
+      },
+      {
+        "source_id": "html:0001193125-25-083473",
+        "origin_id": "edgar:20f:0001193125-25-083473",
+        "publisher": "JD.com, Inc.",
+        "document_type": "20-F",
+        "accession_number": "0001193125-25-083473",
+        "filing_date": "2025-04-17",
+        "reporting_period_end": "2024-12-31",
+        "event_date": "2024-09",
+        "currency": null,
+        "url": "https://www.sec.gov/Archives/edgar/data/1549802/000119312525083473/d871796d20f.htm",
+        "content_class": "synthetic",
+        "acquisition_mode": "edgar-htm",
+        "use_basis": "SEC EDGAR public filing content, free to reuse (SEC webmaster FAQ).",
+        "retrieved_at": "2026-12-21"
+      },
+      {
+        "source_id": "html:0001104659-24-100255",
+        "origin_id": "edgar:6k:0001104659-24-100255",
+        "publisher": "Dada Nexus Limited",
+        "document_type": "6-K",
+        "accession_number": "0001104659-24-100255",
+        "filing_date": "2024-09-16",
+        "reporting_period_end": "2024-09-16",
+        "event_date": "2024-09-16",
+        "currency": null,
+        "url": "https://www.sec.gov/Archives/edgar/data/1793862/000110465924100255/tm2424104d1_6k.htm",
+        "content_class": "synthetic",
+        "acquisition_mode": "edgar-htm",
+        "use_basis": "SEC EDGAR public filing content, free to reuse (SEC webmaster FAQ).",
+        "retrieved_at": "2026-12-21"
+      }
+    ],
+    "raw_data": [
+      {
+        "source_id": "S02",
+        "extraction_method": "xbrl",
+        "metric": "Revenue",
+        "xbrl_tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "value": 1309085000000,
+        "unit": "CNY",
+        "event_date": null,
+        "error": null,
+        "label": "Synthetic revenue",
+        "value_millions": 1309085,
+        "fiscal_year_end": "2025-12-31",
+        "fiscal_year_start": "2025-01-01",
+        "form": "20-F",
+        "filed": "2026-04-16",
+        "accession_number": "0001193125-26-157870"
+      },
+      {
+        "source_id": "html:0001193125-25-083473",
+        "accession_number": "0001193125-25-083473",
+        "extraction_method": "html-regex",
+        "metric": "jd_ownership_pct_of_dada",
+        "value": 63.2,
+        "unit": "percent",
+        "event_date": "2024-09",
+        "transaction_id": "walmart_dada_2024_09",
+        "error": null,
+        "excerpt": "[OWNERSHIP] In September 2024, we acquired the Dada ordinary shares held by Walmart, and our ownership in Dada increased to 63.2% of Dada's issued and outstanding ordinary shares. | [CLAIM_DATE] In September 2024",
+        "pattern_index": 1,
+        "char_offset": 81
+      },
+      {
+        "source_id": "html:0001104659-24-100255",
+        "accession_number": "0001104659-24-100255",
+        "extraction_method": "html-regex",
+        "metric": "jd_ownership_pct_of_dada",
+        "value": 63.2,
+        "unit": "percent",
+        "event_date": "2024-09-16",
+        "transaction_id": "walmart_dada_2024_09",
+        "error": null,
+        "excerpt": "[OWNERSHIP] On September 16, 2024, JD.com beneficially owned approximately 63.2% of the Company's total ordinary shares after buying Dada shares from Walmart. | [CLAIM_DATE] On September 16, 2024",
+        "pattern_index": 0,
+        "char_offset": 65
+      }
+    ]
+  },
+  "meta": {
+    "mode": "offline",
+    "origin": "cache",
+    "by_source": {
+      "S02": {
+        "origin": "cache",
+        "retrieved_at_utc": "2026-12-28T08:00:02+00:00"
+      },
+      "html:0001193125-25-083473": {
+        "origin": "cache",
+        "retrieved_at_utc": "2026-12-21T10:40:14+00:00"
+      },
+      "html:0001104659-24-100255": {
+        "origin": "cache",
+        "retrieved_at_utc": "2026-12-21T10:40:14+00:00"
+      }
+    },
+    "retrieved_at_utc": null,
+    "coverage": {
+      "revenue_available": true,
+      "ownership_usable": 2
+    }
+  }
+}
