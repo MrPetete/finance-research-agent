@@ -133,18 +133,24 @@ def test_offline_contradiction_example(monkeypatch):
     path = Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py"
     app = AppTest.from_file(str(path)).run()
     app.text_input[0].set_value("JD")
-    next(b for b in app.button if b.label == "View contradiction example").click().run()
+    next(b for b in app.button if b.label == "Test how conflicts are flagged").click().run()
     assert not app.exception and not app.error
     assert "Synthetic" in app.warning[0].value and "W3-29" in app.warning[0].value
     assert [(m.label, m.value) for m in app.metric] == [
         ("Evidence disagreement risk", "High"), ("Source A", "34%"), ("Source B", "36%")
     ]
-    assert "Subsidiary ownership" in app.expander[0].label
+    assert "Subsidiary ownership" in app.subheader[0].value
     captions = " ".join(c.value for c in app.caption)
     assert "2 percentage points" in captions and "0.5 percentage points" in captions
     assert "2025-06-10" in captions and "2025-06" in [c.value for c in app.caption]
     assert not app.get("link_button")
     assert "effective date" in app.markdown[0].value
     assert "revenue" not in app.markdown[0].value.lower()
+    for amount, status in [(34.5, "Within tolerance"), (34.0, "Exact match"), (34.6, "Conflict flagged")]:
+        app.slider[0].set_value(amount).run()
+        assert not app.exception and status in app.subheader[0].value
+        assert app.metric[2].value == f"{amount:g}%"
+    app.button[0].click().run()
+    assert not app.slider
     app.button[1].click().run()
     assert not app.warning and not app.expander and app.metric[0].label == "Net revenue"

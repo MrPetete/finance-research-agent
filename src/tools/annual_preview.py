@@ -1,4 +1,4 @@
-"""Offline review adapter for validated annual revenue. Never registered with the app.
+"""Offline adapter for validated annual revenue. Used only in explicit review mode.
 
 The coordinator must first verify the original seal, Git pins and replay. This
 module cross-checks evidence, but does not authenticate a caller's summary.

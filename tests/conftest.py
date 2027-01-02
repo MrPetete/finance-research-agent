@@ -1,7 +1,17 @@
+import os
+
 from dotenv import load_dotenv
 
 load_dotenv()  # live tests read SEC_UA from .env
 import pytest
+
+
+@pytest.fixture(autouse=True)
+def isolate_review_snapshot(monkeypatch):
+    # Never let a local demo configuration replace test collectors or receive test writes.
+    if "SEC_REVIEW_DIR" in os.environ:
+        for key in ("SEC_REVIEW_DIR", "SEC_REVIEW_SHA256", "EDGAR_CACHE_DIR"):
+            monkeypatch.delenv(key, raising=False)
 
 
 @pytest.fixture

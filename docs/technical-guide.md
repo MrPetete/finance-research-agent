@@ -4,6 +4,30 @@ Week 3 · December 28, 2026 · [Code snapshot b0b2224](https://github.com/MrPete
 
 The prototype answers a narrow question: **do two filings agree on JD.com’s stake in Dada after the September 2024 transaction?** It also reports JD’s FY2024 revenue. The ownership claims can be compared with each other. The revenue figure has one source and is cited, not independently verified.
 
+## Three-company review mode (optional)
+
+This is an offline review of an approved SEC snapshot, not live market coverage. The standard JD demo below stays available in a separate process. Do not put the private package, credentials or cache paths in Git. Obtain a trusted archive checksum and summary digest from the reviewer, verify the package and run its offline replay first. Never take these settings from a search field.
+
+From the project root in Git Bash, set `snapshot` to the absolute extracted folder (Windows: `D:/...`) and `pin` to the trusted SHA-256 of **SEC_recheck.json**, not the ZIP. Use a separate terminal and apply these settings only to the app command:
+
+```bash
+SEC_REVIEW_DIR="${snapshot:?set snapshot}" SEC_REVIEW_SHA256="${pin:?set pin}" \
+EDGAR_CACHE_DIR="$snapshot/revenue" EDGAR_CACHE_MODE=offline \
+python -m streamlit run app/streamlit_app.py --server.address=127.0.0.1 --server.port=8529
+```
+
+The summary pins the directory hash and reviewed revenue observations. A failed integrity check stops the lookup; it does not fall back to JD. The separate JD ownership cache is optional. The model button still needs an explicit click and an online provider. Do not send private replay material to external services without authorization. The legacy CrewAI and research entry points have not been extended to multiple companies.
+
+| Enter | What to check |
+|---|---|
+| JD or JD.com | FY2024 and FY2025 from one filing, +12.97%. With both ownership filings, one 63.2% agreement; the two revenue periods do not count as corroboration. |
+| Alibaba or BABA | CNY 996,347,000,000, year ended March 31, 2025. Single filing, no risk rating. |
+| Baidu or BIDU | CNY 129,079,000,000, year ended December 31, 2025. Single filing, no risk rating. |
+| Apple or AAPL | Identified, analysis unsupported. No financial report. |
+| Alibaba Group Holding Ltd | Multiple listings: enter BABA rather than guessing a listing. |
+
+Missing reviewed entries can produce partial coverage or a pending status. Each submission clears the preceding report and AI plan. To return to the original demo, stop this instance and launch without the review variables. Do not export the review cache settings into live, test or benchmarking sessions.
+
 ## Run the demo
 
 Run commands from the repository root. Examples use Git Bash on Windows. The measured environment used Python 3.13.2 and CrewAI 1.14.4. The [requirements](../requirements.txt) specify minimum versions, not an exact environment lock.
@@ -31,7 +55,7 @@ EDGAR_CACHE_MODE=offline python -c 'from src.orchestrator import analyze; print(
 EDGAR_CACHE_MODE=offline python -m streamlit run app/streamlit_app.py --server.address=127.0.0.1
 ```
 
-Enter **JD** and click **Analyze**. `JD.com` and `JD.com, Inc.` also work, ignoring case and surrounding spaces. **View JD.com sample** is a separate static FY2025 example; it does not exercise research. Other companies have no real collector.
+Enter **JD** and click **Analyze**. `JD.com` and `JD.com, Inc.` also work, ignoring case and surrounding spaces. In JD-only mode, **JD filing · FY2025 only** is a separate static FY2025 example; it does not exercise research. The reviewed snapshot also supports Alibaba and Baidu revenue.
 
 | Check | Expected in the full cached report |
 |---|---|
@@ -40,7 +64,7 @@ Enter **JD** and click **Analyze**. `JD.com` and `JD.com, Inc.` also work, ignor
 | Verification | One exact agreement, zero conflicts, low evidence disagreement risk |
 | Sources | Three filing links; cached origin and original UTC retrieval time, shared if identical |
 
-**View contradiction example** runs W3-29 separately from the lookup, even if JD is still in the input. It reads the bundled [benchmark](../benchmarks/verification_v1.json), not the expected label, and calls the verifier and risk agent without contacting the SEC or an LLM. No warmed cache is needed for this button.
+**Test how conflicts are flagged** runs W3-29 separately from the lookup, even if JD is still in the input. It reads the bundled [benchmark](../benchmarks/verification_v1.json), not the expected label, and calls the verifier and risk agent without contacting the SEC or an LLM. Move Source B from 36% to 34.5% to see the inclusive tolerance, then to 34% for an exact match. Back to report restores the previous analysis without another request.
 
 For the recording, keep the synthetic warning visible. Point out Source A (34%) and Source B (36%): the 2 percentage point difference exceeds the 0.5 point tolerance. One comparison is flagged out of one, so disagreement risk is High. These are invented figures, not a claim about JD. Click **Analyze** with JD to return to the real agreement.
 
@@ -68,7 +92,7 @@ After **Analyze**, scroll below the report and choose **Generate AI Research Ins
 
 The [insights module](../src/agents/insights.py) sends selected public figures, dates, source IDs, assessment text and allowed checks, not full filings, raw excerpts or the search input. The model chooses and ranks a check for each evidence group. Python supplies the executive summary, uncertainties, wording and source references. IDs correspond to the report’s filing links. This is prioritization, not independent verification or investment advice.
 
-Unknown or mismatched citations, extra claims and incomplete plans are rejected. A failed request leaves the report available. Results stay in the current session until another lookup or example replaces them. The sample and synthetic example never invoke the model.
+Unknown or mismatched citations, extra claims and incomplete plans are rejected. A failed request leaves the report available. Results stay in the current session until a new lookup or the static filing replaces them. The sample and synthetic example never invoke the model.
 
 ### Evidence and provenance
 
